@@ -21,6 +21,8 @@ containers:
     tag: "8.4"
     env:
       MYSQL_DATABASE: product
+      MYSQL_USER: tda_user
+      MYSQL_PASSWORD: "strongPassword?"
       MYSQL_ROOT_PASSWORD: password
     port: 3306
   - name: caddy
