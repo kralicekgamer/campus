@@ -29,7 +29,7 @@ SECRET_KEY = 'django-insecure-1zj-k*p0bg2a8zvl%&8ub^u!=20t^di4^bv@zv$k^0^#a=zo)9
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = True
 
-ALLOWED_HOSTS = []
+ALLOWED_HOSTS = ["kernel-panic-87289494e9c9d6148db2.tourde.app"]
 
 
 # Application definition
