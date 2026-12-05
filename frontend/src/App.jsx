@@ -4,22 +4,65 @@ import { getTeam } from "./api";
 export default function App() {
   const [team, setTeam] = useState(null);
   const [teamError, setTeamError] = useState("");
-  const [status, setStatus] = useState("Načítám…");
+  const [status, setStatus] = useState("Čekám na spuštění serveru a databáze…");
 
   useEffect(() => {
-    getTeam()
-      .then(setTeam)
-      .catch((error) => setTeamError(error.message));
+    let disposed = false;
+    let checking = false;
+    let teamLoaded = false;
 
-    fetch("/api/v1/health")
-      .then((response) => {
-        if (!response.ok) {
-          throw new Error("Health API request failed");
+    async function checkStatus() {
+      if (checking) {
+        return;
+      }
+
+      checking = true;
+      try {
+        const response = await fetch("/api/v1/health");
+        const data = await response.json();
+        if (disposed) {
+          return;
         }
-        return response.json();
-      })
-      .then((data) => setStatus(data.status.toUpperCase()))
-      .catch(() => setStatus("Nedostupný"));
+
+        if (!response.ok) {
+          setStatus(
+            data.status === "loading"
+              ? "Databáze se načítá…"
+              : "Server není dostupný",
+          );
+          return;
+        }
+
+        setStatus("OK");
+        if (!teamLoaded) {
+          try {
+            const loadedTeam = await getTeam();
+            if (!disposed) {
+              setTeam(loadedTeam);
+              setTeamError("");
+              teamLoaded = true;
+            }
+          } catch (error) {
+            if (!disposed) {
+              setTeamError(error.message);
+            }
+          }
+        }
+      } catch {
+        if (!disposed) {
+          setStatus("Čekám na spuštění serveru a databáze…");
+        }
+      } finally {
+        checking = false;
+      }
+    }
+
+    checkStatus();
+    const intervalId = window.setInterval(checkStatus, 3000);
+    return () => {
+      disposed = true;
+      window.clearInterval(intervalId);
+    };
   }, []);
 
   return (

@@ -14,12 +14,18 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
+from django.db import OperationalError, connection
 from django.http import JsonResponse
 from django.urls import include, path
 from products.views import TeamView
 
 
 def health(request):
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT 1")
+    except OperationalError:
+        return JsonResponse({"status": "loading"}, status=503)
     return JsonResponse({"status": "ok"})
 
 
