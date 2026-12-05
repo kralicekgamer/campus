@@ -12,17 +12,33 @@ body {
 }
 
 .landing-page {
-  display: grid;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   min-height: 100vh;
-  place-items: center;
   padding: 24px;
 }
 
 .landing-page h1 {
+  margin: auto;
   max-width: 12ch;
   font-size: clamp(3rem, 10vw, 8rem);
   font-weight: 600;
   line-height: 0.95;
   letter-spacing: -0.07em;
   text-align: center;
+}
+
+.team-signature {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px 0 8px;
+  color: #a3a3a3;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.team-signature strong {
+  color: #f5f5f5;
 }

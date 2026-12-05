@@ -7,3 +7,22 @@ class Product(models.Model):
 
     class Meta:
         db_table = "product"
+
+
+class Team(models.Model):
+    name = models.CharField(max_length=100, unique=True)
+
+    def __str__(self):
+        return self.name
+
+
+class TeamMember(models.Model):
+    team = models.ForeignKey(Team, related_name="members", on_delete=models.CASCADE)
+    name = models.CharField(max_length=100)
+
+    class Meta:
+        ordering = ["id"]
+        unique_together = [("team", "name")]
+
+    def __str__(self):
+        return self.name

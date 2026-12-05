@@ -49,12 +49,14 @@ API v Django REST Frameworku s MySQL (přes `pymysql`, nainstalovaný jako náhr
 
 Kód je v `backend/`:
 
-- `products/models.py`: model `Product`.
+- `products/models.py`: modely `Product`, `Team` a `TeamMember`.
 - `products/serializers.py`: tvar požadavků a odpovědí.
-- `products/views.py`: `ProductViewSet` s CRUD akcemi.
+- `products/views.py`: `ProductViewSet` s CRUD akcemi a endpoint týmu.
 - `products/urls.py`: mapuje `/api/product` a `/api/product/<id>` na akce view setu.
-- `buffet/urls.py`: připojuje `products/urls.py` pod `/api/product`.
+- `buffet/urls.py`: připojuje API produktů a endpoint `/api/team`.
 - `buffet/settings.py`: připojení k databázi, CORS, nainstalované aplikace.
+
+Migrace vytvoří tým Kernel Panic a uloží členy do MySQL. Frontend načítá tým z `/api/team` a zobrazuje jej v patičce.
 
 `docker compose up` spustí `manage.py runserver`, který se sám restartuje po každé úpravě: stačí uložit soubor a další požadavek už použije novou verzi.
 
@@ -109,12 +111,14 @@ A Django REST Framework API with MySQL (via `pymysql`, installed as a drop-in re
 
 Code lives in `backend/`:
 
-- `products/models.py`: the `Product` model.
+- `products/models.py`: the `Product`, `Team`, and `TeamMember` models.
 - `products/serializers.py`: request and response shape.
-- `products/views.py`: the `ProductViewSet` with the CRUD actions.
+- `products/views.py`: the `ProductViewSet` with CRUD actions and the team endpoint.
 - `products/urls.py`: maps `/api/product` and `/api/product/<id>` to the view set's actions.
-- `buffet/urls.py`: mounts `products/urls.py` under `/api/product`.
+- `buffet/urls.py`: mounts the product API and `/api/team`.
 - `buffet/settings.py`: database connection, CORS, installed apps.
+
+Migrations create the Kernel Panic team and store its members in MySQL. The frontend fetches the team from `/api/team` and displays it in the footer.
 
 `docker compose up` runs `manage.py runserver`, which reloads automatically: edit any file and the next request picks up the change.
 

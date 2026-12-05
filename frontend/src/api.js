@@ -5,6 +5,14 @@ export async function getProducts() {
   return res.json();
 }
 
+export async function getTeam() {
+  const res = await fetch(`${API_URL}/team`);
+  if (!res.ok) {
+    throw new Error(`Nepodařilo se načíst tým (HTTP ${res.status}).`);
+  }
+  return res.json();
+}
+
 export async function createProduct(product) {
   const res = await fetch(`${API_URL}/product`, {
     method: "POST",

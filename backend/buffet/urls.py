@@ -16,7 +16,9 @@ Including another URLconf
 """
 from django.contrib import admin
 from django.urls import path, include
+from products.views import TeamView
 
 urlpatterns = [
     path("api/product", include("products.urls")),
+    path("api/team", TeamView.as_view(), name="team"),
 ]

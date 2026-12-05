@@ -1,8 +1,9 @@
 from django.http import Http404
 from rest_framework import status, viewsets
 from rest_framework.response import Response
-from .models import Product
-from .serializers import ProductSerializer
+from rest_framework.views import APIView
+from .models import Product, Team
+from .serializers import ProductSerializer, TeamSerializer
 
 
 class ProductViewSet(viewsets.ModelViewSet):
@@ -51,4 +52,15 @@ class ProductViewSet(viewsets.ModelViewSet):
                 {"message": "Product was deleted permanently from DB."},
                 status=status.HTTP_200_OK,
             )
+
+
+class TeamView(APIView):
+    def get(self, request):
+        team = Team.objects.prefetch_related("members").first()
+        if team is None:
+            return Response(
+                {"message": "Team has not been configured."},
+                status=status.HTTP_404_NOT_FOUND,
+            )
+        return Response(TeamSerializer(team).data, status=status.HTTP_200_OK)
 
