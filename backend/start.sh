@@ -6,7 +6,7 @@ python -c "
 import os, socket, time
 host = os.environ.get('DJANGO_DB_HOST', 'localhost')
 port = int(os.environ.get('DJANGO_DB_PORT', '3306'))
-for _ in range(30):
+for _ in range(120):
     try:
         socket.create_connection((host, port), timeout=2).close()
         break
