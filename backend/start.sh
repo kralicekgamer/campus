@@ -16,6 +16,5 @@ else:
     raise SystemExit(f'Database not reachable at {host}:{port}')
 "
 
-python manage.py makemigrations
 python manage.py migrate
 python manage.py runserver "0.0.0.0:${PORT}"
