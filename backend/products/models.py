@@ -26,3 +26,20 @@ class TeamMember(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class Stop(models.Model):
+    id = models.BigAutoField(primary_key=True)
+    name = models.CharField(max_length=255)
+    image_url = models.URLField(max_length=255, blank=True)
+    is_transfer = models.BooleanField(default=False)
+    x = models.FloatField()
+    y = models.FloatField()
+    wheelchair_accessible = models.BooleanField(default=False)
+    has_shelter = models.BooleanField(default=False)
+    has_bench = models.BooleanField(default=False)
+    has_ticket_machine = models.BooleanField(default=False)
+    has_display = models.BooleanField(default=False)
+
+    def __str__(self):
+        return self.name
