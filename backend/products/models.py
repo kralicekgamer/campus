@@ -31,10 +31,12 @@ class TeamMember(models.Model):
 class Stop(models.Model):
     id = models.BigAutoField(primary_key=True)
     name = models.CharField(max_length=255)
-    image_url = models.URLField(max_length=255, blank=True)
+    # CharField: seeded images use relative paths like /images/stops/x.jpg
+    image_url = models.CharField(max_length=255, null=True, blank=True)
     is_transfer = models.BooleanField(default=False)
-    x = models.FloatField()
-    y = models.FloatField()
+    # null: the public API (Swagger) does not send coordinates
+    x = models.FloatField(null=True, blank=True)
+    y = models.FloatField(null=True, blank=True)
     wheelchair_accessible = models.BooleanField(default=False)
     has_shelter = models.BooleanField(default=False)
     has_bench = models.BooleanField(default=False)

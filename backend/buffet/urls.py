@@ -17,7 +17,10 @@ Including another URLconf
 from django.db import OperationalError, connection
 from django.http import JsonResponse
 from django.urls import include, path
-from products.views import TeamView
+from products.views import StopViewSet, TeamView
+
+stop_list = StopViewSet.as_view({"get": "list", "post": "create"})
+stop_detail = StopViewSet.as_view({"get": "retrieve", "put": "update", "delete": "destroy"})
 
 
 def health(request):
@@ -33,4 +36,6 @@ urlpatterns = [
     path("api/product", include("products.urls")),
     path("api/team", TeamView.as_view(), name="team"),
     path("api/v1/health", health),
+    path("api/v1/stops", stop_list),
+    path("api/v1/stops/<int:pk>", stop_detail),
 ]

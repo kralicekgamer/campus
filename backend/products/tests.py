@@ -65,3 +65,73 @@ class StopModelTests(TestCase):
         self.assertTrue(loaded_stop.has_bench)
         self.assertTrue(loaded_stop.has_ticket_machine)
         self.assertTrue(loaded_stop.has_display)
+
+
+STOP_PAYLOAD = {
+    "name": "Cejl",
+    "image_url": "https://example.com/stops/cejl.jpg",
+    "wheelchair_accessible": True,
+    "has_shelter": True,
+    "has_ticket_machine": False,
+}
+
+
+class StopApiTests(TestCase):
+    def setUp(self):
+        self.client = APIClient()
+
+    def test_crud_follows_swagger_contract(self):
+        created = self.client.post("/api/v1/stops", STOP_PAYLOAD, format="json")
+        self.assertEqual(created.status_code, 201)
+        stop_id = created.json()["id"]
+        self.assertEqual(created.json(), {"id": stop_id, **STOP_PAYLOAD})
+
+        self.assertEqual(self.client.get(f"/api/v1/stops/{stop_id}").json()["name"], "Cejl")
+        self.assertIn(stop_id, [s["id"] for s in self.client.get("/api/v1/stops").json()])
+
+        replaced = self.client.put(
+            f"/api/v1/stops/{stop_id}",
+            {"name": "Nový Cejl", "wheelchair_accessible": False, "has_shelter": False, "has_ticket_machine": True},
+            format="json",
+        )
+        self.assertEqual(replaced.status_code, 200)
+        self.assertEqual(replaced.json(), {
+            "id": stop_id, "name": "Nový Cejl", "image_url": None,
+            "wheelchair_accessible": False, "has_shelter": False, "has_ticket_machine": True,
+        })
+
+        deleted = self.client.delete(f"/api/v1/stops/{stop_id}")
+        self.assertEqual(deleted.status_code, 204)
+        self.assertEqual(deleted.content, b"")
+        self.assertEqual(self.client.get(f"/api/v1/stops/{stop_id}").status_code, 404)
+
+    def test_create_requires_fields(self):
+        response = self.client.post("/api/v1/stops", {"name": "Bez vybavení"}, format="json")
+        self.assertEqual(response.status_code, 400)
+        self.assertEqual(
+            set(response.json()),
+            {"wheelchair_accessible", "has_shelter", "has_ticket_machine"},
+        )
+
+
+class SeedStopsTests(TestCase):
+    def test_seed_loads_csv_with_existing_images(self):
+        from pathlib import Path
+
+        from django.core.management import call_command
+
+        call_command("seed_stops")
+        call_command("seed_stops")  # idempotent
+
+        self.assertEqual(Stop.objects.count(), 15)
+        stop = Stop.objects.get(pk=2)
+        self.assertEqual(stop.name, "Ada Exchange")
+        self.assertTrue(stop.is_transfer)
+        self.assertEqual((stop.x, stop.y), (39.37, 24.84))
+        self.assertTrue(stop.has_ticket_machine)
+        self.assertEqual(stop.image_url, "/images/stops/adaExchange.jpg")
+
+        public = Path(__file__).resolve().parents[2] / "frontend" / "public"
+        if public.exists():  # frontend isn't in the backend Docker image
+            for s in Stop.objects.all():
+                self.assertTrue((public / s.image_url.lstrip("/")).exists(), s.image_url)

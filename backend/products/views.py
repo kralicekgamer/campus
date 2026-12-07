@@ -2,8 +2,8 @@ from django.http import Http404
 from rest_framework import status, viewsets
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from .models import Product, Team
-from .serializers import ProductSerializer, TeamSerializer
+from .models import Product, Stop, Team
+from .serializers import ProductSerializer, StopSerializer, TeamSerializer
 
 
 class ProductViewSet(viewsets.ModelViewSet):
@@ -64,3 +64,7 @@ class TeamView(APIView):
             )
         return Response(TeamSerializer(team).data, status=status.HTTP_200_OK)
 
+
+class StopViewSet(viewsets.ModelViewSet):
+    queryset = Stop.objects.order_by("id")
+    serializer_class = StopSerializer

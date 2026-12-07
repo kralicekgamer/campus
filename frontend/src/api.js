@@ -41,3 +41,22 @@ export async function deleteProduct(id) {
   });
   return res.json();
 }
+
+export async function getStops() {
+  const res = await fetch(`${API_URL}/v1/stops`);
+  if (!res.ok) {
+    throw new Error(`Nepodařilo se načíst zastávky (HTTP ${res.status}).`);
+  }
+  return res.json();
+}
+
+export async function getStop(id) {
+  const res = await fetch(`${API_URL}/v1/stops/${id}`);
+  if (res.status === 404) {
+    throw new Error("Tahle zastávka neexistuje.");
+  }
+  if (!res.ok) {
+    throw new Error(`Nepodařilo se načíst zastávku (HTTP ${res.status}).`);
+  }
+  return res.json();
+}

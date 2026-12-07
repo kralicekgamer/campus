@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { getTeam } from "./api";
+import Layout from "./Layout";
 
 export default function App() {
   const [team, setTeam] = useState(null);
@@ -66,7 +67,8 @@ export default function App() {
   }, []);
 
   return (
-    <main className="landing-page">
+    <Layout>
+    <div className="landing-page">
       <h1>Think different Academy</h1>
       <p>Status: {status}</p>
       <footer className="team-signature">
@@ -81,6 +83,7 @@ export default function App() {
           <span>Načítání týmu…</span>
         )}
       </footer>
-    </main>
+    </div>
+    </Layout>
   );
 }

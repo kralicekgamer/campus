@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Product, Team, TeamMember
+from .models import Product, Stop, Team, TeamMember
 
 class ProductSerializer(serializers.ModelSerializer):
     class Meta:
@@ -20,3 +20,16 @@ class TeamSerializer(serializers.ModelSerializer):
     class Meta:
         model = Team
         fields = ["name", "members"]
+
+class StopSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Stop
+        fields = ["id", "name", "image_url", "wheelchair_accessible", "has_shelter", "has_ticket_machine"]
+        read_only_fields = ["id"]
+        extra_kwargs = {
+            # PUT replaces the whole stop, so a missing image_url becomes null
+            "image_url": {"default": None},
+            "wheelchair_accessible": {"required": True},
+            "has_shelter": {"required": True},
+            "has_ticket_machine": {"required": True},
+        }
