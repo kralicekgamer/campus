@@ -42,6 +42,9 @@ class Stop(models.Model):
     has_bench = models.BooleanField(default=False)
     has_ticket_machine = models.BooleanField(default=False)
     has_display = models.BooleanField(default=False)
+    # Own extension, not in the assignment: seeded from data/stop_features.csv
+    has_wifi = models.BooleanField(default=False)
+    is_on_request = models.BooleanField(default=False)
 
     def __str__(self):
         return self.name

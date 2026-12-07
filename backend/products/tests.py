@@ -84,7 +84,7 @@ class StopApiTests(TestCase):
         created = self.client.post("/api/v1/stops", STOP_PAYLOAD, format="json")
         self.assertEqual(created.status_code, 201)
         stop_id = created.json()["id"]
-        self.assertEqual(created.json(), {"id": stop_id, **STOP_PAYLOAD})
+        self.assertEqual(created.json(), {"id": stop_id, **STOP_PAYLOAD, "has_wifi": False, "is_on_request": False})
 
         self.assertEqual(self.client.get(f"/api/v1/stops/{stop_id}").json()["name"], "Cejl")
         self.assertIn(stop_id, [s["id"] for s in self.client.get("/api/v1/stops").json()])
@@ -98,12 +98,22 @@ class StopApiTests(TestCase):
         self.assertEqual(replaced.json(), {
             "id": stop_id, "name": "Nový Cejl", "image_url": None,
             "wheelchair_accessible": False, "has_shelter": False, "has_ticket_machine": True,
+            "has_wifi": False, "is_on_request": False,
         })
 
         deleted = self.client.delete(f"/api/v1/stops/{stop_id}")
         self.assertEqual(deleted.status_code, 204)
         self.assertEqual(deleted.content, b"")
         self.assertEqual(self.client.get(f"/api/v1/stops/{stop_id}").status_code, 404)
+
+    def test_wifi_and_on_request_are_optional_extras(self):
+        response = self.client.post(
+            "/api/v1/stops", {**STOP_PAYLOAD, "has_wifi": True, "is_on_request": True}, format="json"
+        )
+        self.assertEqual(response.status_code, 201)
+        stop = Stop.objects.get(pk=response.json()["id"])
+        self.assertTrue(stop.has_wifi)
+        self.assertTrue(stop.is_on_request)
 
     def test_create_requires_fields(self):
         response = self.client.post("/api/v1/stops", {"name": "Bez vybavení"}, format="json")
@@ -130,6 +140,12 @@ class SeedStopsTests(TestCase):
         self.assertEqual((stop.x, stop.y), (39.37, 24.84))
         self.assertTrue(stop.has_ticket_machine)
         self.assertEqual(stop.image_url, "/images/stops/adaExchange.jpg")
+        self.assertTrue(stop.has_wifi)
+        self.assertFalse(stop.is_on_request)
+        self.assertEqual(
+            list(Stop.objects.filter(is_on_request=True).order_by("id").values_list("id", flat=True)),
+            [5, 10, 12, 13],
+        )
 
         public = Path(__file__).resolve().parents[2] / "frontend" / "public"
         if public.exists():  # frontend isn't in the backend Docker image

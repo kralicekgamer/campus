@@ -16,6 +16,8 @@
   --tda-white: #ffffff;
   --tda-black: #1a1a1a;
   --tda-bg: #f5f5f5;
+  /* mimo brand paletu: jen pro výstrahy (zastávka na znamení) */
+  --warning-red: #d62828;
 
   --space-1: 4px;
   --space-2: 8px;
@@ -124,6 +126,7 @@ a:focus-visible {
 }
 
 .stop-card {
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100%;
@@ -180,6 +183,73 @@ a:focus-visible {
   transform: translateX(4px);
 }
 
+/* Text jen pro čtečky obrazovky */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Vyhledávání */
+.search {
+  display: grid;
+  gap: var(--space-2);
+  max-width: 520px;
+  margin-bottom: var(--space-4);
+}
+
+.search label {
+  color: var(--tda-blue);
+  font-weight: 300;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.search input {
+  font: inherit;
+  font-size: 1.2rem;
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--tda-blue);
+  border-radius: var(--radius);
+  background: var(--tda-white);
+  color: var(--tda-black);
+}
+
+.search input:focus-visible {
+  outline: 3px solid var(--tda-green);
+  outline-offset: 2px;
+}
+
+.search__count {
+  color: #5c5c5c;
+  font-size: 0.95rem;
+}
+
+mark {
+  background: var(--tda-green);
+  color: inherit;
+  border-radius: 4px;
+}
+
+/* Štítek „Na znamení“ přes obrázek karty */
+.badge {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  border-radius: 999px;
+  background: var(--warning-red);
+  color: var(--tda-white);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  box-shadow: 0 2px 6px rgb(26 26 26 / 0.2);
+}
+
 /* Detail zastávky */
 .back-link {
   display: inline-block;
@@ -211,6 +281,12 @@ a:focus-visible {
   border-radius: var(--radius);
   background: var(--tda-white);
   color: #5c5c5c;
+}
+
+.feature--warning {
+  background: var(--warning-red);
+  color: var(--tda-white);
+  font-weight: 700;
 }
 
 .feature--yes {

@@ -6,7 +6,11 @@ from django.db import transaction
 
 from products.models import Stop
 
-CSV_PATH = Path(__file__).resolve().parents[2] / "data" / "stops.csv"
+DATA_DIR = Path(__file__).resolve().parents[2] / "data"
+CSV_PATH = DATA_DIR / "stops.csv"
+# Our own extension (Wi-Fi, on-request stops); kept apart so the assignment's stops.csv stays untouched
+FEATURES_PATH = DATA_DIR / "stop_features.csv"
+FEATURE_FIELDS = ["has_wifi", "is_on_request"]
 BOOL_FIELDS = ["is_transfer", "wheelchair_accessible", "has_shelter", "has_bench", "has_ticket_machine", "has_display"]
 
 
@@ -30,6 +34,8 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         with CSV_PATH.open(encoding="utf-8") as f:
             rows = list(csv.DictReader(f))
+        with FEATURES_PATH.open(encoding="utf-8") as f:
+            features = {int(r["id"]): r for r in csv.DictReader(f)}
 
         for row in rows:
             defaults = {
@@ -39,6 +45,8 @@ class Command(BaseCommand):
                 "y": float(row["y"]),
                 **{field: parse_bool(row[field]) for field in BOOL_FIELDS},
             }
+            extra = features.get(int(row["id"]), {})
+            defaults.update({field: parse_bool(extra.get(field, "false")) for field in FEATURE_FIELDS})
             Stop.objects.update_or_create(id=int(row["id"]), defaults=defaults)
 
         self.stdout.write(self.style.SUCCESS(f"Seeded {len(rows)} stops."))
