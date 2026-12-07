@@ -67,6 +67,11 @@ a:focus-visible {
   width: auto;
 }
 
+.site-nav {
+  display: flex;
+  gap: var(--space-4);
+}
+
 .site-nav a {
   color: var(--tda-white);
   font-weight: 300;
@@ -331,4 +336,17 @@ mark {
 
 .team-signature strong {
   color: var(--tda-blue-dark);
+}
+
+/* Stránka s mapou: hlavička + mapa přes zbytek obrazovky */
+.map-page {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+}
+
+.map-page__map {
+  flex: 1;
+  min-height: 0;
 }

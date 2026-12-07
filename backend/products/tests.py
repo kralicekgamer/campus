@@ -84,7 +84,7 @@ class StopApiTests(TestCase):
         created = self.client.post("/api/v1/stops", STOP_PAYLOAD, format="json")
         self.assertEqual(created.status_code, 201)
         stop_id = created.json()["id"]
-        self.assertEqual(created.json(), {"id": stop_id, **STOP_PAYLOAD, "has_wifi": False, "is_on_request": False})
+        self.assertEqual(created.json(), {"id": stop_id, **STOP_PAYLOAD, "x": None, "y": None, "has_wifi": False, "is_on_request": False})
 
         self.assertEqual(self.client.get(f"/api/v1/stops/{stop_id}").json()["name"], "Cejl")
         self.assertIn(stop_id, [s["id"] for s in self.client.get("/api/v1/stops").json()])
@@ -98,7 +98,7 @@ class StopApiTests(TestCase):
         self.assertEqual(replaced.json(), {
             "id": stop_id, "name": "Nový Cejl", "image_url": None,
             "wheelchair_accessible": False, "has_shelter": False, "has_ticket_machine": True,
-            "has_wifi": False, "is_on_request": False,
+            "x": None, "y": None, "has_wifi": False, "is_on_request": False,
         })
 
         deleted = self.client.delete(f"/api/v1/stops/{stop_id}")
@@ -142,6 +142,7 @@ class SeedStopsTests(TestCase):
         self.assertEqual(stop.image_url, "/images/stops/adaExchange.jpg")
         self.assertTrue(stop.has_wifi)
         self.assertFalse(stop.is_on_request)
+        self.assertEqual(APIClient().get("/api/v1/stops/2").json()["x"], 39.37)
         self.assertEqual(
             list(Stop.objects.filter(is_on_request=True).order_by("id").values_list("id", flat=True)),
             [5, 10, 12, 13],

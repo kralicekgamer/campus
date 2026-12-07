@@ -25,8 +25,8 @@ class StopSerializer(serializers.ModelSerializer):
     class Meta:
         model = Stop
         fields = ["id", "name", "image_url", "wheelchair_accessible", "has_shelter", "has_ticket_machine",
-                  # optional extras beyond the Swagger contract (model default False)
-                  "has_wifi", "is_on_request"]
+                  # optional extras beyond the Swagger contract: map position (nullable) and our own flags (default False)
+                  "x", "y", "has_wifi", "is_on_request"]
         read_only_fields = ["id"]
         extra_kwargs = {
             # PUT replaces the whole stop, so a missing image_url becomes null
