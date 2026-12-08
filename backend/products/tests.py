@@ -106,22 +106,60 @@ class StopApiTests(TestCase):
         self.assertEqual(deleted.content, b"")
         self.assertEqual(self.client.get(f"/api/v1/stops/{stop_id}").status_code, 404)
 
-    def test_wifi_and_on_request_are_optional_extras(self):
-        response = self.client.post(
-            "/api/v1/stops", {**STOP_PAYLOAD, "has_wifi": True, "is_on_request": True}, format="json"
-        )
-        self.assertEqual(response.status_code, 201)
-        stop = Stop.objects.get(pk=response.json()["id"])
-        self.assertTrue(stop.has_wifi)
-        self.assertTrue(stop.is_on_request)
+    def test_unknown_fields_are_rejected(self):
+        for field in ("id", "x", "has_wifi", "is_on_request"):
+            with self.subTest(field=field):
+                response = self.client.post(
+                    "/api/v1/stops", {**STOP_PAYLOAD, field: True}, format="json"
+                )
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(set(response.json()), {"error"})
+
+    def test_payload_validation_returns_swagger_error_shape(self):
+        invalid_payloads = [
+            {**STOP_PAYLOAD, "name": 123},
+            {**STOP_PAYLOAD, "name": ""},
+            {**STOP_PAYLOAD, "name": "x" * 256},
+            {**STOP_PAYLOAD, "image_url": "not-a-url"},
+            {**STOP_PAYLOAD, "wheelchair_accessible": "yes"},
+            {**STOP_PAYLOAD, "image_url": "https://example.com/" + "x" * 250},
+        ]
+        for payload in invalid_payloads:
+            with self.subTest(payload=payload):
+                response = self.client.post("/api/v1/stops", payload, format="json")
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(set(response.json()), {"error"})
+
+    def test_invalid_and_missing_stop_ids_return_swagger_errors(self):
+        for stop_id in ("0", "-1", "abc", "1.5"):
+            for method in ("get", "put", "delete"):
+                with self.subTest(stop_id=stop_id, method=method):
+                    request = getattr(self.client, method)
+                    url = f"/api/v1/stops/{stop_id}"
+                    response = (
+                        request(url, STOP_PAYLOAD, format="json")
+                        if method == "put"
+                        else request(url)
+                    )
+                    self.assertEqual(response.status_code, 400)
+                    self.assertEqual(set(response.json()), {"error"})
+
+        missing_id = "/api/v1/stops/999999999"
+        for method in ("get", "put", "delete"):
+            with self.subTest(method=method):
+                request = getattr(self.client, method)
+                response = (
+                    request(missing_id, STOP_PAYLOAD, format="json")
+                    if method == "put"
+                    else request(missing_id)
+                )
+                self.assertEqual(response.status_code, 404)
+                self.assertEqual(set(response.json()), {"error"})
 
     def test_create_requires_fields(self):
         response = self.client.post("/api/v1/stops", {"name": "Bez vybavení"}, format="json")
         self.assertEqual(response.status_code, 400)
-        self.assertEqual(
-            set(response.json()),
-            {"wheelchair_accessible", "has_shelter", "has_ticket_machine"},
-        )
+        self.assertEqual(set(response.json()), {"error"})
 
 
 class SeedStopsTests(TestCase):

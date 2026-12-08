@@ -37,5 +37,5 @@ urlpatterns = [
     path("api/team", TeamView.as_view(), name="team"),
     path("api/v1/health", health),
     path("api/v1/stops", stop_list),
-    path("api/v1/stops/<int:pk>", stop_detail),
+    path("api/v1/stops/<str:pk>", stop_detail),
 ]

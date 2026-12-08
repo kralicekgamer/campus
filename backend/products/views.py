@@ -1,5 +1,6 @@
 from django.http import Http404
 from rest_framework import status, viewsets
+from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from .models import Product, Stop, Team
@@ -68,3 +69,26 @@ class TeamView(APIView):
 class StopViewSet(viewsets.ModelViewSet):
     queryset = Stop.objects.order_by("id")
     serializer_class = StopSerializer
+
+    def initial(self, request, *args, **kwargs):
+        pk = kwargs.get("pk")
+        if pk is not None:
+            if not pk.isascii() or not pk.isdecimal():
+                raise ValidationError("Invalid stop ID.")
+            significant_digits = pk.lstrip("0")
+            if not significant_digits:
+                raise ValidationError("Invalid stop ID.")
+            max_id = "9223372036854775807"
+            if len(significant_digits) > len(max_id) or (
+                len(significant_digits) == len(max_id)
+                and significant_digits > max_id
+            ):
+                raise NotFound("Stop not found.")
+        return super().initial(request, *args, **kwargs)
+
+    def handle_exception(self, exc):
+        response = super().handle_exception(exc)
+        if response.status_code >= 400:
+            detail = response.data.get("detail", response.data) if isinstance(response.data, dict) else response.data
+            response.data = {"error": str(detail)}
+        return response
