@@ -1,10 +1,9 @@
-/* Mapa kampusu – světlé téma v barvách brand manuálu */
+/* Mapa vyplní celé místo pod hlavičkou; čtverec se ořízne podle něj (slice v CampusMap). */
 .campus-map {
-  position: relative;
+  position: relative; /* kotva pro panel vrstev */
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #e9eef2;
 }
 
 .map-canvas {
@@ -20,76 +19,67 @@
   cursor: grabbing;
 }
 
+/* Barvy ve stylu transit.land: šedý podklad, bílé ulice, tlumeně šedé domy. */
 .map-ground {
-  fill: #f5f5f5;
+  fill: #e6e9ec;
+}
+
+.map-park {
+  fill: #cfe8d4;
 }
 
 .map-road {
-  stroke: #1a1a1a;
-  stroke-linecap: square;
+  fill: none;
+  stroke: #ffffff;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .map-road--main {
-  stroke-width: 0.2;
+  stroke-width: 0.7;
 }
 
 .map-road--street {
-  stroke: #5c5c5c;
-  stroke-width: 0.12;
+  stroke-width: 0.4;
 }
 
 .map-building {
-  fill: #bcd6ec;
-  stroke: #0257a5;
+  fill: #d5dbe1;
+  stroke: #b5bec7;
   stroke-width: 0.03;
+  transform-box: fill-box;
+  transform-origin: center;
+  /* backwards: po doběhnutí se animace uvolní; s "both" zůstala držet transformaci na ~1100 domech a zoom se sekal */
+  animation: map-building-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) var(--d, 0s) backwards;
 }
 
-.map-stop__dot {
-  fill: #ffffff;
-  stroke: #0070bb;
-  stroke-width: 0.07;
+.map-building-shadow {
+  fill: rgb(2 87 165 / 0.14);
+  animation: map-fade-in 0.6s ease 0.9s backwards;
 }
 
-.map-stop__label {
-  font-family: "Dosis", sans-serif;
-  font-size: 0.3px;
-  font-weight: 700;
-  fill: #0257a5;
-  paint-order: stroke;
-  stroke: #ffffff;
-  stroke-width: 0.08px;
-  stroke-linejoin: round;
-  pointer-events: none;
+@keyframes map-building-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
 }
 
-.map-stop--clickable {
-  cursor: pointer;
+@keyframes map-fade-in {
+  from {
+    opacity: 0;
+  }
 }
 
-.map-stop--clickable:hover .map-stop__dot,
-.map-stop--clickable:focus-visible .map-stop__dot {
-  fill: #91f5ad;
+/* Uživatelé s omezeným pohybem: bez animací. */
+@media (prefers-reduced-motion: reduce) {
+  .map-building,
+  .map-building-shadow {
+    animation: none;
+  }
 }
 
-.map-status {
-  position: absolute;
-  top: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 8px 16px;
-  border-radius: 14px;
-  background: #ffffff;
-  border-left: 6px solid #0070bb;
-  box-shadow: 0 2px 8px rgb(26 26 26 / 0.15);
-}
-
-.map-status--error {
-  border-left-color: #0257a5;
-  color: #0257a5;
-  font-weight: 600;
-}
-
-/* Ovládání vrstev */
+/* Panel přepínačů vrstev (vpravo dole) */
 .layer-control {
   position: absolute;
   right: 16px;
