@@ -1,10 +1,8 @@
-/* Mapa kampusu – světlé téma v barvách brand manuálu */
+/* Mapa vyplní celé místo pod hlavičkou; čtverec se ořízne podle něj (slice v CampusMap). */
 .campus-map {
-  position: relative;
   width: 100%;
   height: 100%;
   overflow: hidden;
-  background: #e9eef2;
 }
 
 .map-canvas {
@@ -20,146 +18,32 @@
   cursor: grabbing;
 }
 
+/* Barvy ve stylu transit.land: šedý podklad, bílé ulice, tlumeně šedé domy. */
 .map-ground {
-  fill: #f5f5f5;
+  fill: #e6e9ec;
+}
+
+.map-park {
+  fill: #cfe8d4;
 }
 
 .map-road {
-  stroke: #1a1a1a;
-  stroke-linecap: square;
+  fill: none;
+  stroke: #ffffff;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .map-road--main {
-  stroke-width: 0.2;
+  stroke-width: 0.7;
 }
 
 .map-road--street {
-  stroke: #5c5c5c;
-  stroke-width: 0.12;
+  stroke-width: 0.4;
 }
 
 .map-building {
-  fill: #bcd6ec;
-  stroke: #0257a5;
+  fill: #d5dbe1;
+  stroke: #b5bec7;
   stroke-width: 0.03;
-}
-
-.map-stop__dot {
-  fill: #ffffff;
-  stroke: #0070bb;
-  stroke-width: 0.07;
-}
-
-.map-stop__label {
-  font-family: "Dosis", sans-serif;
-  font-size: 0.3px;
-  font-weight: 700;
-  fill: #0257a5;
-  paint-order: stroke;
-  stroke: #ffffff;
-  stroke-width: 0.08px;
-  stroke-linejoin: round;
-  pointer-events: none;
-}
-
-.map-stop--clickable {
-  cursor: pointer;
-}
-
-.map-stop--clickable:hover .map-stop__dot,
-.map-stop--clickable:focus-visible .map-stop__dot {
-  fill: #91f5ad;
-}
-
-.map-status {
-  position: absolute;
-  top: 16px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 8px 16px;
-  border-radius: 14px;
-  background: #ffffff;
-  border-left: 6px solid #0070bb;
-  box-shadow: 0 2px 8px rgb(26 26 26 / 0.15);
-}
-
-.map-status--error {
-  border-left-color: #0257a5;
-  color: #0257a5;
-  font-weight: 600;
-}
-
-/* Ovládání vrstev */
-.layer-control {
-  position: absolute;
-  right: 16px;
-  bottom: 16px;
-  display: grid;
-  gap: 8px;
-  padding: 16px;
-  border: none;
-  border-radius: 14px;
-  background: #ffffff;
-  box-shadow: 0 4px 16px rgb(2 87 165 / 0.2);
-  min-width: 200px;
-}
-
-.layer-control legend {
-  float: left;
-  margin-bottom: 4px;
-  color: #0070bb;
-  font-weight: 300;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
-}
-
-.layer-control__item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  cursor: pointer;
-}
-
-.layer-control__item small {
-  color: #5c5c5c;
-}
-
-.layer-control__item input {
-  position: absolute;
-  opacity: 0;
-}
-
-.layer-control__switch {
-  flex: none;
-  position: relative;
-  width: 36px;
-  height: 20px;
-  border-radius: 999px;
-  background: #c4c4c4;
-  transition: background 0.15s ease;
-}
-
-.layer-control__switch::after {
-  content: "";
-  position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #ffffff;
-  transition: transform 0.15s ease;
-}
-
-.layer-control__item input:checked + .layer-control__switch {
-  background: #0070bb;
-}
-
-.layer-control__item input:checked + .layer-control__switch::after {
-  transform: translateX(16px);
-}
-
-.layer-control__item input:focus-visible + .layer-control__switch {
-  outline: 3px solid #91f5ad;
-  outline-offset: 2px;
 }

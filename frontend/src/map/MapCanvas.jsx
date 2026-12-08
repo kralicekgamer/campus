@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from "react";
-import { panViewBox, zoomViewBox } from "./viewBox";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { clampViewBox, panViewBox, zoomViewBox } from "./viewBox";
 
 const WHEEL_ZOOM_STEP = 1.0015; // na pixel posunu kolečka
 
@@ -17,23 +17,37 @@ function midpoint(pointers) {
 }
 
 /**
- * SVG plátno se zoomem (kolečko, pinch) a posunem (tažení). Zoom a posun mění jen viewBox,
- * obsah (vrstvy) se nepřepočítává.
+ * SVG plátno se zoomem (kolečko, pinch) a posunem (tažení), omezené na čtverec mapy 0..size.
+ * Zoom a posun mění jen viewBox, obsah se nepřepočítává. Výchozí pohled = maximálně oddálený, na střed.
  */
-export default function MapCanvas({ bounds, padding = 0.2, children, label = "Mapa kampusu" }) {
+export default function MapCanvas({ size, children, label = "Mapa" }) {
   const svgRef = useRef(null);
-  const [viewBox, setViewBox] = useState({
-    x: bounds.x - padding,
-    y: bounds.y - padding,
-    width: bounds.width + 2 * padding,
-    height: bounds.height + 2 * padding,
-  });
+  const aspectRef = useRef(1); // šířka / výška plátna; viewBox má vždy stejný poměr
+  const [viewBox, setViewBox] = useState({ x: 0, y: 0, width: size, height: size });
   const viewBoxRef = useRef(viewBox);
   viewBoxRef.current = viewBox;
   // Stav gesta: aktivní ukazatele, viewBox + matice na začátku gesta, zda se táhlo.
   const gesture = useRef({ pointers: new Map(), start: null, dragged: false });
 
   const inverseMatrix = () => svgRef.current.getScreenCTM().inverse();
+
+  // Změna velikosti plátna (otočení telefonu, okno): přizpůsobit poměr viewBoxu a znovu oříznout.
+  // Layout effect + okamžité změření: výchozí pohled je správně už při prvním vykreslení.
+  useLayoutEffect(() => {
+    const svg = svgRef.current;
+    const fit = () => {
+      const { width, height } = svg.getBoundingClientRect();
+      if (!width || !height) return;
+      const aspect = width / height;
+      aspectRef.current = aspect;
+      // clampViewBox zmenší šířku na max oddálení a drží střed (na začátku střed mapy)
+      setViewBox((vb) => clampViewBox({ ...vb, height: vb.width / aspect, y: vb.y + (vb.height - vb.width / aspect) / 2 }, size, aspect));
+    };
+    fit();
+    const observer = new ResizeObserver(fit);
+    observer.observe(svg);
+    return () => observer.disconnect();
+  }, [size]);
 
   // Kolečko: listener musí být nepasivní, aby šlo zabránit scrollu stránky.
   useEffect(() => {
@@ -42,11 +56,14 @@ export default function MapCanvas({ bounds, padding = 0.2, children, label = "Ma
       e.preventDefault();
       const anchor = toMap(inverseMatrix(), e.clientX, e.clientY);
       const k = WHEEL_ZOOM_STEP ** (e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY);
-      setViewBox((vb) => zoomViewBox(vb, k, anchor));
+      setViewBox((vb) => zoomViewBox(vb, k, anchor, anchor, size, aspectRef.current));
     };
     svg.addEventListener("wheel", onWheel, { passive: false });
     return () => svg.removeEventListener("wheel", onWheel);
-  }, []);
+  }, [size]);
+
+  const midpointOrSingle = (pointers) =>
+    pointers.size >= 2 ? midpoint(pointers) : { ...[...pointers.values()][0], dist: 0 };
 
   // Nové gesto začíná při každé změně počtu prstů, aby přechod pan ↔ pinch neskákal.
   const startGesture = () => {
@@ -55,9 +72,6 @@ export default function MapCanvas({ bounds, padding = 0.2, children, label = "Ma
       ? { vb: viewBoxRef.current, matrix: inverseMatrix(), ...midpointOrSingle(g.pointers) }
       : null;
   };
-
-  const midpointOrSingle = (pointers) =>
-    pointers.size >= 2 ? midpoint(pointers) : { ...[...pointers.values()][0], dist: 0 };
 
   const onPointerDown = (e) => {
     if (e.button !== 0 && e.pointerType === "mouse") return;
@@ -73,16 +87,17 @@ export default function MapCanvas({ bounds, padding = 0.2, children, label = "Ma
     g.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     const { vb, matrix } = g.start;
     const now = midpointOrSingle(g.pointers);
-    // Zachytit ukazatel až po skutečném tažení, jinak by klik na zastávku nedošel k ní.
+    // Zachytit ukazatel až po skutečném tažení, ať budoucí kliky na prvky mapy fungují.
     if (!g.dragged && Math.hypot(now.x - g.start.x, now.y - g.start.y) < 4 && g.pointers.size < 2) return;
     if (!e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.setPointerCapture(e.pointerId);
     g.dragged = true;
     const startMap = toMap(matrix, g.start.x, g.start.y);
     const nowMap = toMap(matrix, now.x, now.y);
+    const aspect = aspectRef.current;
     if (g.pointers.size >= 2 && now.dist > 0) {
-      setViewBox(zoomViewBox(vb, g.start.dist / now.dist, startMap, nowMap));
+      setViewBox(zoomViewBox(vb, g.start.dist / now.dist, startMap, nowMap, size, aspect));
     } else {
-      setViewBox(panViewBox(vb, nowMap.x - startMap.x, nowMap.y - startMap.y));
+      setViewBox(panViewBox(vb, nowMap.x - startMap.x, nowMap.y - startMap.y, size, aspect));
     }
   };
 
@@ -92,7 +107,7 @@ export default function MapCanvas({ bounds, padding = 0.2, children, label = "Ma
     startGesture();
   };
 
-  // Po tažení nespouštět klik (např. na zastávku pod kurzorem).
+  // Po tažení nespouštět klik na prvek pod kurzorem.
   const onClickCapture = (e) => {
     if (gesture.current.dragged) e.stopPropagation();
   };
@@ -102,7 +117,6 @@ export default function MapCanvas({ bounds, padding = 0.2, children, label = "Ma
       ref={svgRef}
       className="map-canvas"
       viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.width} ${viewBox.height}`}
-      // slice: mapa vyplní celou plochu (bez prázdných pruhů po stranách), zbytek se dá doposunout
       preserveAspectRatio="xMidYMid slice"
       role="img"
       aria-label={label}
@@ -112,7 +126,6 @@ export default function MapCanvas({ bounds, padding = 0.2, children, label = "Ma
       onPointerCancel={onPointerEnd}
       onClickCapture={onClickCapture}
     >
-      <rect className="map-ground" x={bounds.x} y={bounds.y} width={bounds.width} height={bounds.height} />
       {children}
     </svg>
   );
