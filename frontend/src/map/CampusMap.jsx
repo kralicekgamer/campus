@@ -6,6 +6,7 @@ import "./map.css";
 
 /**
  * Mapa: vygenerovaný čtverec (data/map.json), oříznutý na tvar místa, které dostane (PC na šířku, telefon na výšku).
+ * Domy při načtení vyrostou od středu a mají stín.
  * Zoom (kolečko, pinch) a posun (tažení) jsou omezené na čtverec, mimo mapu se vyjet nedá.
  */
 export default function CampusMap() {
@@ -18,7 +19,7 @@ export default function CampusMap() {
           <polygon key={i} className="map-park" points={p.points.join(" ")} />
         ))}
         <Roads roads={map.roads} />
-        <Buildings buildings={map.buildings} />
+        <Buildings buildings={map.buildings} size={size} />
       </MapCanvas>
     </div>
   );

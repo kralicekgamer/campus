@@ -46,4 +46,34 @@
   fill: #d5dbe1;
   stroke: #b5bec7;
   stroke-width: 0.03;
+  transform-box: fill-box;
+  transform-origin: center;
+  /* backwards: po doběhnutí se animace uvolní; s "both" zůstala držet transformaci na ~1100 domech a zoom se sekal */
+  animation: map-building-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) var(--d, 0s) backwards;
+}
+
+.map-building-shadow {
+  fill: rgb(2 87 165 / 0.14);
+  animation: map-fade-in 0.6s ease 0.9s backwards;
+}
+
+@keyframes map-building-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+}
+
+@keyframes map-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Uživatelé s omezeným pohybem: bez animací. */
+@media (prefers-reduced-motion: reduce) {
+  .map-building,
+  .map-building-shadow {
+    animation: none;
+  }
 }
