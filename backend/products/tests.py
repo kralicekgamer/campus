@@ -75,13 +75,20 @@ STOP_PAYLOAD = {
     "has_ticket_machine": False,
 }
 
+ADMIN_API_KEY = "Kyqc49jIM+5+D0Sed8ZQ671gxkd7W/bBTWjDtZ0Zrgk="
+
 
 class StopApiTests(TestCase):
     def setUp(self):
         self.client = APIClient()
+        self.admin_headers = {
+            "HTTP_AUTHORIZATION": f"Bearer {ADMIN_API_KEY}",
+        }
 
     def test_crud_follows_swagger_contract(self):
-        created = self.client.post("/api/v1/stops", STOP_PAYLOAD, format="json")
+        created = self.client.post(
+            "/api/v1/stops", STOP_PAYLOAD, format="json", **self.admin_headers
+        )
         self.assertEqual(created.status_code, 201)
         stop_id = created.json()["id"]
         self.assertEqual(created.json(), {"id": stop_id, **STOP_PAYLOAD, "x": None, "y": None, "has_wifi": False, "is_on_request": False})
@@ -93,6 +100,7 @@ class StopApiTests(TestCase):
             f"/api/v1/stops/{stop_id}",
             {"name": "Nový Cejl", "wheelchair_accessible": False, "has_shelter": False, "has_ticket_machine": True},
             format="json",
+            **self.admin_headers,
         )
         self.assertEqual(replaced.status_code, 200)
         self.assertEqual(replaced.json(), {
@@ -101,7 +109,9 @@ class StopApiTests(TestCase):
             "x": None, "y": None, "has_wifi": False, "is_on_request": False,
         })
 
-        deleted = self.client.delete(f"/api/v1/stops/{stop_id}")
+        deleted = self.client.delete(
+            f"/api/v1/stops/{stop_id}", **self.admin_headers
+        )
         self.assertEqual(deleted.status_code, 204)
         self.assertEqual(deleted.content, b"")
         self.assertEqual(self.client.get(f"/api/v1/stops/{stop_id}").status_code, 404)
@@ -110,7 +120,10 @@ class StopApiTests(TestCase):
         for field in ("id", "x", "has_wifi", "is_on_request"):
             with self.subTest(field=field):
                 response = self.client.post(
-                    "/api/v1/stops", {**STOP_PAYLOAD, field: True}, format="json"
+                    "/api/v1/stops",
+                    {**STOP_PAYLOAD, field: True},
+                    format="json",
+                    **self.admin_headers,
                 )
                 self.assertEqual(response.status_code, 400)
                 self.assertEqual(set(response.json()), {"error"})
@@ -126,7 +139,12 @@ class StopApiTests(TestCase):
         ]
         for payload in invalid_payloads:
             with self.subTest(payload=payload):
-                response = self.client.post("/api/v1/stops", payload, format="json")
+                response = self.client.post(
+                    "/api/v1/stops",
+                    payload,
+                    format="json",
+                    **self.admin_headers,
+                )
                 self.assertEqual(response.status_code, 400)
                 self.assertEqual(set(response.json()), {"error"})
 
@@ -137,9 +155,14 @@ class StopApiTests(TestCase):
                     request = getattr(self.client, method)
                     url = f"/api/v1/stops/{stop_id}"
                     response = (
-                        request(url, STOP_PAYLOAD, format="json")
+                        request(
+                            url,
+                            STOP_PAYLOAD,
+                            format="json",
+                            **self.admin_headers,
+                        )
                         if method == "put"
-                        else request(url)
+                        else request(url, **self.admin_headers)
                     )
                     self.assertEqual(response.status_code, 400)
                     self.assertEqual(set(response.json()), {"error"})
@@ -149,17 +172,62 @@ class StopApiTests(TestCase):
             with self.subTest(method=method):
                 request = getattr(self.client, method)
                 response = (
-                    request(missing_id, STOP_PAYLOAD, format="json")
+                    request(
+                        missing_id,
+                        STOP_PAYLOAD,
+                        format="json",
+                        **self.admin_headers,
+                    )
                     if method == "put"
-                    else request(missing_id)
+                    else request(missing_id, **self.admin_headers)
                 )
                 self.assertEqual(response.status_code, 404)
                 self.assertEqual(set(response.json()), {"error"})
 
     def test_create_requires_fields(self):
-        response = self.client.post("/api/v1/stops", {"name": "Bez vybavení"}, format="json")
+        response = self.client.post(
+            "/api/v1/stops",
+            {"name": "Bez vybavení"},
+            format="json",
+            **self.admin_headers,
+        )
         self.assertEqual(response.status_code, 400)
         self.assertEqual(set(response.json()), {"error"})
+
+    def test_mutations_require_valid_admin_bearer_key(self):
+        stop = Stop.objects.create(
+            name="Původní zastávka",
+            wheelchair_accessible=True,
+            has_shelter=False,
+            has_ticket_machine=True,
+        )
+        original_count = Stop.objects.count()
+
+        for headers in ({}, {"HTTP_AUTHORIZATION": "Bearer invalid-key"}):
+            for method in ("post", "put", "delete"):
+                with self.subTest(headers=headers, method=method):
+                    request = getattr(self.client, method)
+                    url = (
+                        f"/api/v1/stops/{stop.pk}"
+                        if method != "post"
+                        else "/api/v1/stops"
+                    )
+                    response = (
+                        request(
+                            url,
+                            STOP_PAYLOAD,
+                            format="json",
+                            **headers,
+                        )
+                        if method in ("post", "put")
+                        else request(url, **headers)
+                    )
+                    self.assertEqual(response.status_code, 401)
+                    self.assertEqual(set(response.json()), {"error"})
+
+        stop.refresh_from_db()
+        self.assertEqual(Stop.objects.count(), original_count)
+        self.assertEqual(stop.name, "Původní zastávka")
 
 
 class SeedStopsTests(TestCase):

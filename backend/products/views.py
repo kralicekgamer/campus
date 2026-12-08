@@ -1,6 +1,13 @@
+import hmac
+
 from django.http import Http404
 from rest_framework import status, viewsets
-from rest_framework.exceptions import NotFound, ValidationError
+from rest_framework.exceptions import (
+    AuthenticationFailed,
+    NotFound,
+    ValidationError,
+)
+from rest_framework.permissions import BasePermission, SAFE_METHODS
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from .models import Product, Stop, Team
@@ -66,11 +73,36 @@ class TeamView(APIView):
         return Response(TeamSerializer(team).data, status=status.HTTP_200_OK)
 
 
+ADMIN_API_KEY = "Kyqc49jIM+5+D0Sed8ZQ671gxkd7W/bBTWjDtZ0Zrgk="
+
+
+class StopAdminKeyPermission(BasePermission):
+    def has_permission(self, request, view):
+        if request.method in SAFE_METHODS:
+            return True
+
+        scheme, separator, key = request.headers.get(
+            "Authorization", ""
+        ).partition(" ")
+        if (
+            not separator
+            or scheme.lower() != "bearer"
+            or not hmac.compare_digest(key, ADMIN_API_KEY)
+        ):
+            raise AuthenticationFailed("Invalid or missing admin API key.")
+        return True
+
+
 class StopViewSet(viewsets.ModelViewSet):
     queryset = Stop.objects.order_by("id")
     serializer_class = StopSerializer
+    permission_classes = [StopAdminKeyPermission]
+
+    def get_authenticate_header(self, request):
+        return "Bearer"
 
     def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)
         pk = kwargs.get("pk")
         if pk is not None:
             if not pk.isascii() or not pk.isdecimal():
@@ -84,7 +116,6 @@ class StopViewSet(viewsets.ModelViewSet):
                 and significant_digits > max_id
             ):
                 raise NotFound("Stop not found.")
-        return super().initial(request, *args, **kwargs)
 
     def handle_exception(self, exc):
         response = super().handle_exception(exc)
