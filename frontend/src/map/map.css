@@ -1,5 +1,6 @@
 /* Mapa vyplní celé místo pod hlavičkou; čtverec se ořízne podle něj (slice v CampusMap). */
 .campus-map {
+  position: relative; /* kotva pro panel vrstev */
   width: 100%;
   height: 100%;
   overflow: hidden;
@@ -76,4 +77,79 @@
   .map-building-shadow {
     animation: none;
   }
+}
+
+/* Panel přepínačů vrstev (vpravo dole) */
+.layer-control {
+  position: absolute;
+  right: 16px;
+  bottom: 16px;
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border: none;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 4px 16px rgb(2 87 165 / 0.2);
+  min-width: 200px;
+}
+
+.layer-control legend {
+  float: left;
+  margin-bottom: 4px;
+  color: #0070bb;
+  font-weight: 300;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.layer-control__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+
+.layer-control__item small {
+  color: #5c5c5c;
+}
+
+.layer-control__item input {
+  position: absolute;
+  opacity: 0;
+}
+
+.layer-control__switch {
+  flex: none;
+  position: relative;
+  width: 36px;
+  height: 20px;
+  border-radius: 999px;
+  background: #c4c4c4;
+  transition: background 0.15s ease;
+}
+
+.layer-control__switch::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.15s ease;
+}
+
+.layer-control__item input:checked + .layer-control__switch {
+  background: #0070bb;
+}
+
+.layer-control__item input:checked + .layer-control__switch::after {
+  transform: translateX(16px);
+}
+
+.layer-control__item input:focus-visible + .layer-control__switch {
+  outline: 3px solid #91f5ad;
+  outline-offset: 2px;
 }
