@@ -19,7 +19,7 @@
   cursor: grabbing;
 }
 
-/* Barvy ve stylu běžných webových map: světlý podklad, ulice s obrysem, hlavní třídy teple žluté, ploché domy. */
+/* Plochá mapa s jednotně širokými ulicemi a jednoduchými půdorysy budov. */
 .map-ground {
   fill: #eef0f2;
 }
@@ -28,21 +28,6 @@
   fill: #cde8cf;
   stroke: #b3d9b7;
   stroke-width: 0.06;
-}
-
-.map-bank,
-.map-water {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.map-bank {
-  stroke: #d6ecd5;
-}
-
-.map-water {
-  stroke: #a9d3f0;
 }
 
 .map-tree {
@@ -59,27 +44,11 @@
 
 .map-road--casing {
   stroke: #cfd5db;
-}
-
-.map-road--casing.map-road--main {
-  stroke: #e2c46e;
-  stroke-width: 0.86;
-}
-
-.map-road--casing.map-road--street {
   stroke-width: 0.52;
 }
 
 .map-road--fill {
   stroke: #ffffff;
-}
-
-.map-road--fill.map-road--main {
-  stroke: #fde9a6;
-  stroke-width: 0.7;
-}
-
-.map-road--fill.map-road--street {
   stroke-width: 0.4;
 }
 

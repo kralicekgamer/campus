@@ -1,10 +1,17 @@
 // Kontrola vygenerované mapy (map.json): vše uvnitř čtverce, domy mimo ulice a bez překryvů.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 
 const map = JSON.parse(readFileSync(new URL("./map.json", import.meta.url), "utf8"));
-const WIDTH = { main: 0.7, street: 0.4 }; // stejné jako generate.mjs a map.css
+const previewMaps = [20261210, 20261211].map((seed) =>
+  JSON.parse(readFileSync(new URL(`./map-seed-${seed}.json`, import.meta.url), "utf8")),
+);
+const ROAD_WIDTH = 0.4; // stejná šířka jako generátor a map.css
 const P = (pts) => pts.map(([x, y]) => ({ x, y }));
 
 function pointSegmentDistance(p, a, b) {
@@ -58,7 +65,7 @@ test("budovy nezasahují do ulic", () => {
       for (let k = 0; k < rp.length - 1; k++) {
         for (let i = 0; i < pts.length; i++) {
           const d = segmentDistance(pts[i], pts[(i + 1) % pts.length], rp[k], rp[k + 1]);
-          assert.ok(d >= WIDTH[r.type] / 2 + 0.05, `${b.id} je ${d.toFixed(2)} od osy ulice (${r.type})`);
+          assert.ok(d >= ROAD_WIDTH / 2 + 0.05, `${b.id} je ${d.toFixed(2)} od osy ulice`);
         }
       }
     }
@@ -74,14 +81,45 @@ test("budovy se nepřekrývají", () => {
   }
 });
 
-test("budovy nestojí v řece", () => {
-  const rp = P(map.river.points);
-  for (const b of map.buildings) {
-    const pts = P(b.points);
-    for (let i = 0; i < pts.length; i++) {
-      for (let k = 0; k < rp.length - 1; k++) {
-        const d = segmentDistance(pts[i], pts[(i + 1) % pts.length], rp[k], rp[k + 1]);
-        assert.ok(d > map.river.width / 2, `${b.id} zasahuje do řeky`);
+test("všechny seedy jsou bez řeky a mají jedinou kategorii ulic", () => {
+  for (const candidate of [map, ...previewMaps]) {
+    assert.equal("river" in candidate, false, `seed ${candidate.seed} stále obsahuje řeku`);
+    assert.ok(candidate.roads.every((road) => road.type === "street"), `seed ${candidate.seed} obsahuje hlavní silnici`);
+  }
+});
+
+test("stejný seed vygeneruje totožnou mapu", () => {
+  const tempDir = mkdtempSync(join(tmpdir(), "campus-map-seed-"));
+  try {
+    const regeneratedFile = join(tempDir, "map.json");
+    const result = spawnSync(process.execPath, [fileURLToPath(new URL("./generate.mjs", import.meta.url)), String(map.seed), regeneratedFile], { encoding: "utf8" });
+    assert.equal(result.status, 0, result.stderr);
+    assert.equal(readFileSync(regeneratedFile, "utf8"), readFileSync(new URL("./map.json", import.meta.url), "utf8"));
+  } finally {
+    rmSync(tempDir, { recursive: true, force: true });
+  }
+});
+
+test("porovnávací seedy mají domy uvnitř mapy, mimo ulice i mimo sebe", () => {
+  for (const candidate of previewMaps) {
+    for (const shape of [...candidate.roads, ...candidate.parks, ...candidate.buildings]) {
+      for (const [x, y] of shape.points) {
+        assert.ok(x >= 0 && x <= candidate.size && y >= 0 && y <= candidate.size, `seed ${candidate.seed}: bod mimo mapu`);
+      }
+    }
+    for (const [i, building] of candidate.buildings.entries()) {
+      const points = P(building.points);
+      for (const road of candidate.roads) {
+        const roadPoints = P(road.points);
+        for (let k = 0; k < roadPoints.length - 1; k++) {
+          for (let j = 0; j < points.length; j++) {
+            const d = segmentDistance(points[j], points[(j + 1) % points.length], roadPoints[k], roadPoints[k + 1]);
+            assert.ok(d >= ROAD_WIDTH / 2 + 0.05, `seed ${candidate.seed}: ${building.id} zasahuje do ulice`);
+          }
+        }
+      }
+      for (let j = i + 1; j < candidate.buildings.length; j++) {
+        assert.ok(!overlaps(points, P(candidate.buildings[j].points)), `seed ${candidate.seed}: budovy se překrývají`);
       }
     }
   }

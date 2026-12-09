@@ -17,7 +17,7 @@ function midpoint(pointers) {
 }
 
 /**
- * SVG plátno se zoomem (kolečko, pinch) a posunem (tažení), omezené na čtverec mapy 0..size.
+ * Ploché ortografické SVG zobrazení shora se zoomem (kolečko, pinch) a posunem (tažení), omezené na čtverec mapy 0..size.
  * Zoom a posun mění jen viewBox, obsah se nepřepočítává. Výchozí pohled = celý box `home` (např. všechny zastávky).
  */
 export default function MapCanvas({ size, home = { x: 0, y: 0, width: size, height: size }, children, label = "Mapa" }) {

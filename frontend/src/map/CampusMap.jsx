@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { getStops } from "../api";
 import Buildings from "./Buildings";
-import map from "./data/map.json";
+import defaultMap from "./data/map.json";
 import LayerControl from "./LayerControl";
 import MapCanvas from "./MapCanvas";
 import Roads from "./Roads";
@@ -9,9 +9,6 @@ import StopsLayer from "./StopsLayer";
 import "./map.css";
 
 // Stromy jako jedna cesta z kroužků (stovky stromů = jeden prvek v DOM).
-const TREES = map.trees.map(([x, y, r]) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`).join("");
-const RIVER = map.river.points.join(" ");
-
 // Vrstvy v pořadí vykreslení (spodní první). mock = zatím jen přepínač bez dat ("připravujeme").
 const LAYERS = [
   { id: "roads", label: "Silnice" },
@@ -23,21 +20,29 @@ const LAYERS = [
 
 /**
  * Mapa: vygenerovaný čtverec (data/map.json), oříznutý na tvar místa, které dostane (PC na šířku, telefon na výšku).
- * Podklad (bez přepínače): řeka se zeleným nábřežím, parky a stromy.
+ * Podklad (bez přepínače): parky a stromy.
  * Vrstvy jdou vypnout v panelu vpravo dole; fungují silnice, budovy a zastávky (z API, klik = detail), linky a vozidla jsou připravené přepínače.
  * Zoom (kolečko, pinch) a posun (tažení) jsou omezené na čtverec, mimo mapu se vyjet nedá.
  */
-export default function CampusMap() {
+export default function CampusMap({ mapData = defaultMap, stopsOverride }) {
+  const map = mapData;
+  const treesPath = map.trees.map(([x, y, r]) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`).join("");
   const { size } = map;
   const [visible, setVisible] = useState(() => Object.fromEntries(LAYERS.map((l) => [l.id, true])));
   const toggle = (id) => setVisible((v) => ({ ...v, [id]: !v[id] }));
-  const [stops, setStops] = useState({ status: "loading", data: [], error: "" });
+  const [stops, setStops] = useState(() => stopsOverride
+    ? { status: "ready", data: stopsOverride, error: "" }
+    : { status: "loading", data: [], error: "" });
 
   useEffect(() => {
+    if (stopsOverride) {
+      setStops({ status: "ready", data: stopsOverride, error: "" });
+      return;
+    }
     getStops()
       .then((data) => setStops({ status: "ready", data, error: "" }))
       .catch((e) => setStops({ status: "error", data: [], error: e.message }));
-  }, []);
+  }, [stopsOverride]);
 
   const content = {
     roads: <Roads roads={map.roads} />,
@@ -60,13 +65,11 @@ export default function CampusMap() {
     <div className="campus-map">
       <MapCanvas size={size} home={map.home}>
         <rect className="map-ground" width={size} height={size} />
-        {/* řeka, parky a stromy jsou součást podkladu, nemají vlastní přepínač */}
-        <polyline className="map-bank" points={RIVER} strokeWidth={map.river.width + 2 * map.river.bank} />
+        {/* parky a stromy jsou součást podkladu, nemají vlastní přepínač */}
         {map.parks.map((p, i) => (
           <polygon key={i} className="map-park" points={p.points.join(" ")} />
         ))}
-        <polyline className="map-water" points={RIVER} strokeWidth={map.river.width} />
-        <path className="map-tree" d={TREES} />
+        <path className="map-tree" d={treesPath} />
         {/* Vrstva zůstává v DOM, jen se skryje (rychlé zapnutí zpět). */}
         {LAYERS.map((l) => (
           <g key={l.id} className={`map-layer map-layer--${l.id}`} display={visible[l.id] ? undefined : "none"}>

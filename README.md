@@ -43,6 +43,8 @@ Kód je v `frontend/src/`:
 
 Spuštění mimo Docker: `cd frontend && npm install && npm run dev -- --port 3000`. Backend volá na `http://localhost:3001/api` (nastaveno v `.env` jako `VITE_API_URL`).
 
+Mapa se generuje příkazem `npm run map:generate` ve `frontend/`; tři porovnávací mapy se vytvoří příkazem `npm run map:previews`. Při běžícím vývojovém serveru je lokální galerie na `/mapa/nahledy`.
+
 ## Backend: Python Django
 
 API v Django REST Frameworku s MySQL (přes `pymysql`, nainstalovaný jako náhrada za `mysqlclient`, takže nepotřebuje kompilované rozšíření).
@@ -104,6 +106,8 @@ Code lives in `frontend/src/`:
 `docker compose up` runs the Vite dev server with live reload: edit any component and the browser updates without a manual refresh.
 
 To run it outside Docker: `cd frontend && npm install && npm run dev -- --port 3000`. It calls the backend at `http://localhost:3001/api` by default (set in `.env` as `VITE_API_URL`).
+
+Generate the default map with `npm run map:generate` from `frontend/`, or create the three seed previews with `npm run map:previews`. With the dev server running, open `/mapa/nahledy` for the local gallery.
 
 ## Backend: Python Django
 

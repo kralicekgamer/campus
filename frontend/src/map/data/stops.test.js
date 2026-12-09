@@ -30,6 +30,9 @@ const parse = (text) => {
 const csvText = readFileSync(new URL("../../../../backend/products/data/stops.csv", import.meta.url), "utf8");
 const stops = parse(csvText);
 const map = JSON.parse(readFileSync(new URL("./map.json", import.meta.url), "utf8"));
+const previewMaps = [map, ...[20261210, 20261211].map((seed) =>
+  JSON.parse(readFileSync(new URL(`./map-seed-${seed}.json`, import.meta.url), "utf8")),
+)];
 
 test("stops.csv v backendu se přesně shoduje se zadáním", () => {
   assert.equal(csvText.replace(/\r/g, "").trim(), EXPECTED_CSV);
@@ -56,32 +59,18 @@ test("každá zastávka leží na mapě uvnitř čtverce a přesně na bodě sil
   }
 });
 
-test("zastávky jedné linky jsou spojené jednou silnicí", () => {
-  const { scale, offset } = map.stopTransform;
-  const lines = [...new Set(stops.flatMap((s) => s.lines.split(";")))];
-  for (const line of lines) {
-    const wanted = stops.filter((s) => s.lines.split(";").includes(line)).map((s) => [+s.x * scale + offset.x, +s.y * scale + offset.y]);
-    const onOneRoad = map.roads.some((r) =>
-      wanted.every(([x, y]) => r.points.some(([rx, ry]) => Math.hypot(rx - x, ry - y) < 0.01)),
-    );
-    assert.ok(onOneRoad, `zastávky linky ${line} nejsou na jedné silnici`);
+test("všechny tři generované seedy zachovají každou zastávku jako samostatný bod na ulici", () => {
+  const expectedSeeds = [20261209, 20261210, 20261211];
+  for (const [index, candidate] of previewMaps.entries()) {
+    assert.equal(candidate.seed, expectedSeeds[index]);
+    const { scale, offset } = candidate.stopTransform;
+    const points = stops.map((s) => [+s.x * scale + offset.x, +s.y * scale + offset.y]);
+    for (const [stopIndex, [x, y]] of points.entries()) {
+      assert.ok(candidate.roads.some((r) => r.type === "street" && r.points.some(([rx, ry]) => Math.hypot(rx - x, ry - y) < 0.01)),
+        `${expectedSeeds[index]}: ${stops[stopIndex].name} neleží na místní ulici`);
+    }
   }
-});
-
-test("žádná zastávka nestojí v řece", () => {
-  const { scale, offset } = map.stopTransform;
-  const r = map.river.points;
-  const distToRiver = (p) =>
-    Math.min(
-      ...r.slice(1).map((b, k) => {
-        const a = r[k];
-        const d = [b[0] - a[0], b[1] - a[1]];
-        const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / (d[0] ** 2 + d[1] ** 2)));
-        return Math.hypot(p[0] - a[0] - t * d[0], p[1] - a[1] - t * d[1]);
-      }),
-    );
-  for (const s of stops) {
-    const d = distToRiver([+s.x * scale + offset.x, +s.y * scale + offset.y]);
-    assert.ok(d > map.river.width / 2 + 0.3, `${s.name} je ${d.toFixed(2)} od osy řeky`);
-  }
+  assert.ok(previewMaps.every((candidate) => candidate.roads.every((road) => road.type === "street")));
+  const streetNetworks = previewMaps.map((candidate) => JSON.stringify(candidate.roads));
+  assert.equal(new Set(streetNetworks).size, previewMaps.length, "každý seed má vytvořit jinou síť");
 });
