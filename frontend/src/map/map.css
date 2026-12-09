@@ -19,64 +19,126 @@
   cursor: grabbing;
 }
 
-/* Barvy ve stylu transit.land: šedý podklad, bílé ulice, tlumeně šedé domy. */
+/* Barvy ve stylu běžných webových map: světlý podklad, ulice s obrysem, hlavní třídy teple žluté, ploché domy. */
 .map-ground {
-  fill: #e6e9ec;
+  fill: #eef0f2;
 }
 
 .map-park {
-  fill: #cfe8d4;
+  fill: #cde8cf;
+  stroke: #b3d9b7;
+  stroke-width: 0.06;
 }
 
-.map-road {
+.map-bank,
+.map-water {
   fill: none;
-  stroke: #ffffff;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
-.map-road--main {
+.map-bank {
+  stroke: #d6ecd5;
+}
+
+.map-water {
+  stroke: #a9d3f0;
+}
+
+.map-tree {
+  fill: #9fd0a2;
+  stroke: #86bf8a;
+  stroke-width: 0.04;
+}
+
+.map-road {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.map-road--casing {
+  stroke: #cfd5db;
+}
+
+.map-road--casing.map-road--main {
+  stroke: #e2c46e;
+  stroke-width: 0.86;
+}
+
+.map-road--casing.map-road--street {
+  stroke-width: 0.52;
+}
+
+.map-road--fill {
+  stroke: #ffffff;
+}
+
+.map-road--fill.map-road--main {
+  stroke: #fde9a6;
   stroke-width: 0.7;
 }
 
-.map-road--street {
+.map-road--fill.map-road--street {
   stroke-width: 0.4;
 }
 
 .map-building {
-  fill: #d5dbe1;
-  stroke: #b5bec7;
+  fill: #dde1e5;
+  stroke: #c3c9cf;
   stroke-width: 0.03;
-  transform-box: fill-box;
-  transform-origin: center;
-  /* backwards: po doběhnutí se animace uvolní; s "both" zůstala držet transformaci na ~1100 domech a zoom se sekal */
-  animation: map-building-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) var(--d, 0s) backwards;
+  stroke-linejoin: round;
 }
 
-.map-building-shadow {
-  fill: rgb(2 87 165 / 0.14);
-  animation: map-fade-in 0.6s ease 0.9s backwards;
+/* Zastávky: bílý kroužek v barvě brandu s názvem; fokus z klávesnice = zelená (#91F5AD), hover záměrně bez barvy */
+.map-stop {
+  cursor: pointer;
 }
 
-@keyframes map-building-in {
-  from {
-    opacity: 0;
-    transform: scale(0.4);
-  }
+.map-stop__dot {
+  fill: #ffffff;
+  stroke: #0070bb;
+  stroke-width: 0.14;
 }
 
-@keyframes map-fade-in {
-  from {
-    opacity: 0;
-  }
+.map-stop__label {
+  font-family: "Dosis", sans-serif;
+  font-size: 0.6px;
+  font-weight: 700;
+  fill: #0257a5;
+  paint-order: stroke;
+  stroke: #ffffff;
+  stroke-width: 0.16px;
+  stroke-linejoin: round;
+  pointer-events: none;
 }
 
-/* Uživatelé s omezeným pohybem: bez animací. */
-@media (prefers-reduced-motion: reduce) {
-  .map-building,
-  .map-building-shadow {
-    animation: none;
-  }
+.map-stop:focus-visible .map-stop__dot {
+  fill: #91f5ad;
+}
+
+.map-stop:focus-visible {
+  outline: none;
+}
+
+/* Hláška o načítání / chybě zastávek nahoře uprostřed */
+.map-status {
+  position: absolute;
+  top: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 8px 16px;
+  border-radius: 14px;
+  background: #ffffff;
+  border-left: 6px solid #0070bb;
+  box-shadow: 0 2px 8px rgb(26 26 26 / 0.15);
+}
+
+.map-status--error {
+  border-left-color: #0257a5;
+  color: #0257a5;
+  font-weight: 600;
 }
 
 /* Panel přepínačů vrstev (vpravo dole) */
@@ -152,4 +214,23 @@
 .layer-control__item input:focus-visible + .layer-control__switch {
   outline: 3px solid #91f5ad;
   outline-offset: 2px;
+}
+
+/* Telefon: panel nízký přes celou šířku, ať nezakryje zastávky ve výchozím pohledu */
+@media (max-width: 600px) {
+  .layer-control {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px 12px;
+    padding: 10px 14px;
+    min-width: 0;
+    font-size: 0.9rem;
+  }
+
+  .layer-control legend {
+    grid-column: 1 / -1;
+    margin-bottom: 0;
+  }
 }

@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { clampViewBox, maxWidth, panViewBox, zoomViewBox } from "./viewBox.js";
+import { clampViewBox, fitViewBox, maxWidth, panViewBox, zoomViewBox } from "./viewBox.js";
 
 const SIZE = 24;
 const vb = { x: 4, y: 4, width: 8, height: 8 }; // aspect 1
@@ -21,9 +21,13 @@ test("max oddálení podle tvaru obrazovky: na šířku celá šířka, na výš
   assert.equal(maxWidth(SIZE, 9 / 16), 24 * 9 / 16);
 });
 
-test("velká mapa: oddálení končí na MAX_VIEW (44), na výšku i na šířku", () => {
-  assert.equal(maxWidth(64, 2), 44);
-  assert.equal(maxWidth(64, 0.5), 22);
+test("výchozí pohled obsáhne celý box na PC i na telefonu", () => {
+  const box = { x: 18, y: 17, width: 31, height: 29 };
+  for (const aspect of [2, 16 / 9, 9 / 16, 0.5]) {
+    const v = fitViewBox(box, 64, aspect);
+    assert.ok(v.x <= box.x && v.y <= box.y && v.x + v.width >= box.x + box.width && v.y + v.height >= box.y + box.height, `aspect ${aspect}`);
+    assert.ok(Math.abs(v.width / v.height - aspect) < 1e-9);
+  }
 });
 
 test("posun se zastaví na okraji mapy", () => {

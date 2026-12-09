@@ -7,13 +7,20 @@ export const MIN_WIDTH = 3;
 
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
 
-// Maximální oddálení: delší strana pohledu nejvýš tolik jednotek, i když je mapa větší (zbytek se doposune).
-export const MAX_VIEW = 44;
-
-/** Největší šířka viewBoxu: vejde se do čtverce a delší strana je nejvýš MAX_VIEW. */
+/** Největší šířka viewBoxu: pohled se celý vejde do čtverce mapy. */
 export function maxWidth(size, aspect) {
-  const v = Math.min(size, MAX_VIEW);
-  return Math.min(v, v * aspect);
+  return Math.min(size, size * aspect);
+}
+
+/** Výchozí pohled: celý box (např. všechny zastávky) na střed, doplněný na poměr stran plátna a oříznutý na mapu. */
+export function fitViewBox(box, size, aspect) {
+  const width = Math.max(box.width, box.height * aspect);
+  const height = width / aspect;
+  return clampViewBox(
+    { x: box.x + box.width / 2 - width / 2, y: box.y + box.height / 2 - height / 2, width, height },
+    size,
+    aspect,
+  );
 }
 
 /** Celý viewBox posune/zmenší tak, aby ležel ve čtverci 0..size a měl poměr stran `aspect`. Střed drží. */

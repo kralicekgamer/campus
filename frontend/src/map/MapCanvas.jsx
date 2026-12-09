@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { clampViewBox, panViewBox, zoomViewBox } from "./viewBox";
+import { clampViewBox, fitViewBox, panViewBox, zoomViewBox } from "./viewBox";
 
 const WHEEL_ZOOM_STEP = 1.0015; // na pixel posunu kolečka
 
@@ -18,12 +18,13 @@ function midpoint(pointers) {
 
 /**
  * SVG plátno se zoomem (kolečko, pinch) a posunem (tažení), omezené na čtverec mapy 0..size.
- * Zoom a posun mění jen viewBox, obsah se nepřepočítává. Výchozí pohled = maximálně oddálený, na střed.
+ * Zoom a posun mění jen viewBox, obsah se nepřepočítává. Výchozí pohled = celý box `home` (např. všechny zastávky).
  */
-export default function MapCanvas({ size, children, label = "Mapa" }) {
+export default function MapCanvas({ size, home = { x: 0, y: 0, width: size, height: size }, children, label = "Mapa" }) {
   const svgRef = useRef(null);
   const aspectRef = useRef(1); // šířka / výška plátna; viewBox má vždy stejný poměr
-  const [viewBox, setViewBox] = useState({ x: 0, y: 0, width: size, height: size });
+  const [viewBox, setViewBox] = useState(home);
+  const fitted = useRef(false); // výchozí pohled se nastaví jen při prvním změření
   const viewBoxRef = useRef(viewBox);
   viewBoxRef.current = viewBox;
   // Stav gesta: aktivní ukazatele, viewBox + matice na začátku gesta, zda se táhlo.
@@ -40,14 +41,19 @@ export default function MapCanvas({ size, children, label = "Mapa" }) {
       if (!width || !height) return;
       const aspect = width / height;
       aspectRef.current = aspect;
-      // clampViewBox zmenší šířku na max oddálení a drží střed (na začátku střed mapy)
+      if (!fitted.current) {
+        fitted.current = true;
+        setViewBox(fitViewBox(home, size, aspect));
+        return;
+      }
+      // clampViewBox zmenší šířku na max oddálení a drží střed
       setViewBox((vb) => clampViewBox({ ...vb, height: vb.width / aspect, y: vb.y + (vb.height - vb.width / aspect) / 2 }, size, aspect));
     };
     fit();
     const observer = new ResizeObserver(fit);
     observer.observe(svg);
     return () => observer.disconnect();
-  }, [size]);
+  }, [size]); // home se použije jen pro první pohled
 
   // Kolečko: listener musí být nepasivní, aby šlo zabránit scrollu stránky.
   useEffect(() => {
