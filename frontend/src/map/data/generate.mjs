@@ -10,7 +10,6 @@ const SEED = Number(process.argv[2] ?? DEFAULT_SEED);
 if (!Number.isInteger(SEED) || SEED < 0 || SEED > 0xffffffff) throw new Error("Seed musí být celé číslo od 0 do 4294967295.");
 const ROAD_WIDTH = 0.4;
 const SIDEWALK = 0.15; // mezera mezi krajem ulice a domem
-const HOUSE_GAP = 0.04;
 const STOP_SCALE = 0.25; // mapa = CSV × 0,25 + posun na střed; všechny zastávky se vejdou do výchozího pohledu
 const SUBURB = 20; // bloky dál od středu zastávek = vilová čtvrť
 
@@ -104,8 +103,6 @@ function cross(v, h) {
   return [x, y];
 }
 const grid = V.map((v) => H.map((h) => cross(v, h)));
-
-const LOT_MARGIN = ROAD_WIDTH / 2 + SIDEWALK;
 
 // --- ořez na čtverec mapy ---
 // Sutherland–Hodgman pro jednu polorovinu: ponechá body, kde n·p ≥ c.
@@ -372,40 +369,79 @@ while (queue.length && processed < 220 && accepted < 80) {
   }
 }
 
-// Každá zastávka je samostatný růstový bod. Ulice z něj pokračuje po směrovém poli
-// na obě strany a přirozeně se napojí na již existující síť; linky se zde vůbec nečtou.
+// Ulice se kvůli zastávkám nepřidávají. Nejbližší existující uliční úsek se lokálně
+// plynule vychýlí přes bod zastávky; tím se nevytvářejí souběžné ani duplicitní trasy.
 for (const stop of stops) {
-  const p = stopPos(stop);
-  const family = rand() < 0.5 ? 0 : 1;
-  const direction = directionAt(p, family);
-  const existing = allSegments();
-  const backward = traceDirection(p, family, mul(direction, -1), existing, 1.05).reverse();
-  const forward = traceDirection(p, family, direction, existing, 1.05);
-  const path = [...backward.slice(0, -1), ...forward];
-  if (path.length > 1) pushRoad(smoothPolyline(path));
+  const target = stopPos(stop);
+  let best = null;
+  for (let roadIndex = 0; roadIndex < roads.length; roadIndex++) {
+    const points = roads[roadIndex].points;
+    for (let i = 0; i < points.length - 1; i++) {
+      const a = points[i], b = points[i + 1];
+      const q = pointOnSegment(target, a, b);
+      const distance = dist(target, q);
+      if (!best || distance < best.distance) best = { roadIndex, segmentIndex: i, point: q, distance };
+    }
+  }
+  if (!best) continue;
+
+  const road = roads[best.roadIndex];
+  const points = road.points;
+  const index = best.segmentIndex;
+  const expanded = [...points.slice(0, index + 1), best.point, ...points.slice(index + 1)];
+  const centerIndex = index + 1;
+  const along = [0];
+  for (let i = 1; i < expanded.length; i++) along.push(along[i - 1] + dist(expanded[i - 1], expanded[i]));
+  const center = along[centerIndex];
+  const radius = 5.5;
+  const offset = sub(target, best.point);
+  road.points = expanded.map((point, i) => {
+    const t = Math.abs(along[i] - center) / radius;
+    const weight = t >= 1 ? 0 : 1 - 3 * t * t + 2 * t * t * t;
+    return add(point, mul(offset, weight)).map(r2);
+  });
 }
 
-// --- bloky a budovy ---
-const intersect = ([p, e], [q, f]) => {
-  const det = e[0] * f[1] - e[1] * f[0];
-  return add(p, mul(e, ((q[0] - p[0]) * f[1] - (q[1] - p[1]) * f[0]) / det));
-};
-// Vnitřní obrys bloku: každá strana posunutá dovnitř o svou šířku (pořadí po směru hodinek, osa y dolů).
-function inset(Q, d) {
-  const sides = Q.map((p, i) => {
-    const e = sub(Q[(i + 1) % Q.length], p);
-    return [add(p, mul([-e[1], e[0]], d[i] / len(e))), e];
-  });
-  return sides.map((s, i) => intersect(sides[(i + Q.length - 1) % Q.length], s));
+// Vnitřní konce ulic se napojí na nejbližší jinou ulici. Konce na okraji mapy
+// jsou jen oříznuté pokračování mimo záběr, ne náhodně ukončené silnice.
+function nearestOtherRoadPoint(point, excludedRoad) {
+  let best = null;
+  for (const road of roads) {
+    if (road === excludedRoad) continue;
+    for (let i = 0; i < road.points.length - 1; i++) {
+      const a = road.points[i], b = road.points[i + 1];
+      const candidate = pointOnSegment(point, a, b);
+      const distance = dist(point, candidate);
+      if (!best || distance < best.distance) best = { point: candidate, distance };
+    }
+  }
+  return best;
+}
+function isMapEdge([x, y]) {
+  return x <= 0.01 || x >= SIZE - 0.01 || y <= 0.01 || y >= SIZE - 0.01;
+}
+function joinOpenEnd(road, atStart) {
+  const end = atStart ? road.points[0] : road.points.at(-1);
+  if (isMapEdge(end)) return;
+  const connection = nearestOtherRoadPoint(end, road);
+  if (!connection || connection.distance < 0.03) return;
+
+  const midpoint = mul(add(end, connection.point), 0.5);
+  if (atStart) {
+    const connector = smoothPolyline([connection.point, midpoint, end, road.points[1]], 6).map((p) => p.map(r2));
+    road.points = [...connector.slice(0, -1), ...road.points.slice(1)];
+  } else {
+    const connector = smoothPolyline([road.points.at(-2), end, midpoint, connection.point], 6).map((p) => p.map(r2));
+    road.points = [...road.points.slice(0, -2), ...connector.slice(1)];
+  }
+}
+for (const road of roads) {
+  joinOpenEnd(road, true);
+  joinOpenEnd(road, false);
 }
 
-// Bod uvnitř konvexního polygonu po směru hodinek (osa y dolů).
-const pointInPoly = (p, poly) =>
-  poly.every((q, i) => {
-    const e = sub(poly[(i + 1) % poly.length], q);
-    return e[0] * (p[1] - q[1]) - e[1] * (p[0] - q[0]) >= -1e-9;
-  });
-// Obdélníky (přesněji kosodélníky podle tvaru bloku) se nesmí překrývat: SAT test.
+// Domy a parky se umisťují podél skutečných ulic. Každý pozemek přebírá místní
+// směr ulice, odstup od jejího okraje a rozestupy kontroluje vůči celé síti.
 function overlaps(A, B) {
   for (const poly of [A, B]) {
     for (let i = 0; i < poly.length; i++) {
@@ -417,86 +453,88 @@ function overlaps(A, B) {
   }
   return true;
 }
-
-// Domy po obvodu konvexního bloku (po směru hodinek): řada domů podél každé strany, hloubka dovnitř.
-function fillBlock(Q, out) {
-  const n = Q.length;
-  if (area(Q) < 0.4) return;
-  const sides = Q.map((p, i) => dist(Q[(i + 1) % n], p));
-  const depth = Math.min(between(1, 1.6), Math.min(...sides) / 2 - 0.2);
-  if (depth < 0.7 || (n !== 4 && area(Q) < 6)) return out.push(Q); // malý blok = jedna budova
-  const placed = [];
-  for (let side = 0; side < n; side++) {
-    const from = Q[side];
-    const to = Q[(side + 1) % n];
-    const L = sides[side];
-    if (L < 1) continue;
-    const dirE = mul(sub(to, from), 1 / L);
-    const inward = [-dirE[1], dirE[0]];
-    const margin = side % 2 ? depth * 1.15 + HOUSE_GAP : 0; // boční strany začínají za rohovými domy
-    // V rohu jde zadní hrana domu podél sousední strany, jinak by dům přečníval do ulice.
-    const along = (corner, other) => {
-      const d = mul(sub(other, corner), 1 / dist(other, corner));
-      const k = dot(d, inward);
-      return k > 0.3 ? mul(d, depth / k) : mul(inward, depth);
-    };
-    const backAtStart = along(from, Q[(side + n - 1) % n]);
-    const backAtEnd = along(to, Q[(side + 2) % n]);
-    let t = margin;
-    while (t < L - margin - 0.5) {
-      let w = between(1, 2);
-      if (L - margin - (t + w) < 1) w = L - margin - t;
-      const end = t + w >= L - 0.01;
-      const p0 = add(from, mul(dirE, t));
-      const p1 = add(from, mul(dirE, end ? L : t + w - HOUSE_GAP));
-      const house = [p0, p1, add(p1, end ? backAtEnd : mul(inward, depth)), add(p0, t === 0 ? backAtStart : mul(inward, depth))];
-      // dům musí zůstat v bloku (ostré rohy rozříznutých bloků) a nesmí se překrývat
-      if (house.every((p) => pointInPoly(p, Q)) && !placed.some((o) => overlaps(o, house))) placed.push(house);
-      t += w;
+const roadLengths = roads.map((road) => {
+  const cumulative = [0];
+  for (let i = 1; i < road.points.length; i++) cumulative.push(cumulative[i - 1] + dist(road.points[i - 1], road.points[i]));
+  return cumulative;
+});
+function sampleRoad(roadIndex, distance) {
+  const road = roads[roadIndex].points;
+  const cumulative = roadLengths[roadIndex];
+  let i = 1;
+  while (i < cumulative.length - 1 && cumulative[i] < distance) i++;
+  const span = cumulative[i] - cumulative[i - 1];
+  const t = span > 1e-8 ? (distance - cumulative[i - 1]) / span : 0;
+  const tangent = mul(sub(road[i], road[i - 1]), 1 / Math.max(span, 1e-8));
+  return { point: add(road[i - 1], mul(sub(road[i], road[i - 1]), t)), tangent };
+}
+// corners in clockwise order, with frontage parallel to the street
+function streetLot(point, tangent, side, width, depth) {
+  const normal = mul([-tangent[1], tangent[0]], side);
+  const center = add(point, mul(normal, ROAD_WIDTH / 2 + SIDEWALK + depth / 2));
+  const halfWidth = mul(tangent, width / 2);
+  const halfDepth = mul(normal, depth / 2);
+  return [
+    add(sub(center, halfWidth), mul(halfDepth, -1)),
+    add(add(center, halfWidth), mul(halfDepth, -1)),
+    add(add(center, halfWidth), halfDepth),
+    add(sub(center, halfWidth), halfDepth),
+  ];
+}
+const insideMap = (poly) => poly.every(([x, y]) => x >= 0.2 && x <= SIZE - 0.2 && y >= 0.2 && y <= SIZE - 0.2);
+const clearOfRoads = (poly) => roads.every((road) => {
+  for (let k = 0; k < road.points.length - 1; k++) {
+    for (let i = 0; i < poly.length; i++) {
+      if (segmentDistance(poly[i], poly[(i + 1) % poly.length], road.points[k], road.points[k + 1]) < ROAD_WIDTH / 2 + 0.05) return false;
     }
   }
-  out.push(...placed);
-}
-
-// Vilová čtvrť: samostatné domky odsazené od ulice, mezi nimi zahrady.
-function fillVillas(Q, out) {
-  const n = Q.length;
-  const placed = [];
-  for (let side = 0; side < n; side++) {
-    const from = Q[side];
-    const L = dist(Q[(side + 1) % n], from);
-    const dirE = mul(sub(Q[(side + 1) % n], from), 1 / L);
-    const inward = [-dirE[1], dirE[0]];
-    for (let t = between(0.6, 1); t < L - 1.4; t += between(1.5, 2.3)) {
-      const w = between(0.7, 1.1);
-      const p0 = add(add(from, mul(dirE, t)), mul(inward, between(0.3, 0.5)));
-      const d = mul(inward, between(0.7, 1));
-      const house = [p0, add(p0, mul(dirE, w)), add(add(p0, mul(dirE, w)), d), add(p0, d)];
-      if (house.every((p) => pointInPoly(p, Q)) && !placed.some((o) => overlaps(o, house))) placed.push(house);
-    }
-  }
-  out.push(...placed);
-}
-const center = [SIZE / 2, SIZE / 2];
-const buildings = [];
+  return true;
+});
 const parks = [];
+const buildings = [];
+const center = [SIZE / 2, SIZE / 2];
 
-for (let i = 0; i < V.length - 1; i++) {
-  for (let j = 0; j < H.length - 1; j++) {
-    const Q = inset([grid[i][j], grid[i + 1][j], grid[i + 1][j + 1], grid[i][j + 1]], [
-      LOT_MARGIN,
-      LOT_MARGIN,
-      LOT_MARGIN,
-      LOT_MARGIN,
-    ]);
-    if (Q.every((p) => p[0] < 0) || Q.every((p) => p[0] > SIZE) || Q.every((p) => p[1] < 0) || Q.every((p) => p[1] > SIZE)) continue;
+// Parky zabírají větší volné parcely u ulic a jejich hrany kopírují místní směr komunikace.
+for (let roadIndex = 0; roadIndex < roads.length; roadIndex++) {
+  const length = roadLengths[roadIndex].at(-1);
+  const candidates = Math.min(8, Math.floor(length / 9));
+  for (let candidate = 0; candidate < candidates; candidate++) {
+    if (rand() > 0.78) continue;
+    const distance = between(3.2, Math.max(3.21, length - 3.2));
+    const { point, tangent } = sampleRoad(roadIndex, distance);
+    const lot = streetLot(point, tangent, rand() < 0.5 ? -1 : 1, between(2.2, 4), between(1.5, 3.1));
+    if (insideMap(lot) && clearOfRoads(lot) && !parks.some((park) => overlaps(park, lot))) parks.push(lot);
+  }
+}
 
-    if (rand() < 0.04) {
-      parks.push(Q);
-      continue;
+function buildingSize(suburb) {
+  const roll = rand();
+  if (suburb) {
+    if (roll < 0.38) return { width: between(0.65, 1.05), depth: between(0.55, 0.9), gap: between(2.5, 3.4) };
+    if (roll < 0.86) return { width: between(1.15, 1.9), depth: between(0.8, 1.35), gap: between(1.5, 2.3) };
+    return { width: between(2, 3.1), depth: between(1.1, 1.8), gap: between(1, 1.7) };
+  }
+  if (roll < 0.2) return { width: between(0.7, 1.1), depth: between(0.65, 1), gap: between(2.2, 3) };
+  if (roll < 0.72) return { width: between(1.2, 2), depth: between(0.9, 1.5), gap: between(1.25, 2) };
+  if (roll < 0.95) return { width: between(2.1, 3.35), depth: between(1.25, 2.1), gap: between(0.8, 1.5) };
+  return { width: between(3.3, 4.6), depth: between(1.7, 2.7), gap: between(0.6, 1.2) };
+}
+
+// Domy různých měřítek tvoří řady podél obou stran ulic a orientují se podle jejich průběhu.
+for (let roadIndex = 0; roadIndex < roads.length; roadIndex++) {
+  const length = roadLengths[roadIndex].at(-1);
+  let distance = 0.8;
+  while (distance < length - 0.6) {
+    const { point, tangent } = sampleRoad(roadIndex, distance);
+    const suburb = dist(point, center) > SUBURB;
+    const { width, depth, gap } = buildingSize(suburb);
+    for (const side of [-1, 1]) {
+      if (rand() < 0.4) continue;
+      const lot = streetLot(point, tangent, side, width, depth);
+      if (!insideMap(lot) || !clearOfRoads(lot) || parks.some((park) => overlaps(park, lot)) || buildings.some((building) => overlaps(building, lot))) continue;
+      buildings.push(lot);
     }
-    const suburb = dist(mul(Q.reduce(add, [0, 0]), 1 / Q.length), center) > SUBURB;
-    (suburb ? fillVillas : fillBlock)(Q, buildings);
+    distance += width + gap;
   }
 }
 
@@ -519,7 +557,7 @@ for (const b of buildings.map(inSquare)) {
   });
   if (b.length >= 3 && area(b) > 0.05 && clearOfRoads && !outBuildings.some((o) => overlaps(o, b))) outBuildings.push(b);
 }
-const outParks = parks.map(inSquare).filter((p) => p.length >= 3 && area(p) > 0.05);
+const outParks = parks.map(inSquare).filter((p) => p.length >= 3 && area(p) > 0.05 && clearOfRoads(p));
 
 // --- stromy: náhodné rozmístění v parcích ---
 const trees = [];
@@ -552,7 +590,7 @@ const home = {
 };
 
 const out = {
-  _popis: `Vygenerováno skriptem generate.mjs (seed ${SEED}) – needitovat ručně. Každá zastávka je samostatný bod na místní ulici; linky nevedou tvorbu ulic.`,
+  _popis: `Vygenerováno skriptem generate.mjs (seed ${SEED}) – needitovat ručně. Nejbližší ulice se lokálně ohne přes každou zastávku; linky neovlivňují síť.`,
   seed: SEED,
   size: SIZE,
   stops: stops.map((s) => ({ id: +s.id, name: s.name, x: +s.x, y: +s.y })),
@@ -573,5 +611,5 @@ const outputFile = process.argv[3]
   : fileURLToPath(new URL("./map.json", import.meta.url));
 writeFileSync(outputFile, json);
 console.log(
-  `${outputFile}: seed ${SEED}, ${roads.length} ulic, ${out.buildings.length} budov, ${out.parks.length} parků, ${trees.length} stromů; ${stops.length} samostatných zastávek; náhledy ${PREVIEW_SEEDS.join(", ")}`,
+  `${outputFile}: seed ${SEED}, ${roads.length} ulic, ${out.buildings.length} budov, ${out.parks.length} parků, ${trees.length} stromů; ${stops.length} zastávek na upravené uliční síti; náhledy ${PREVIEW_SEEDS.join(", ")}`,
 );

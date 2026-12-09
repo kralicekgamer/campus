@@ -403,9 +403,64 @@ mark {
   outline-offset: 2px;
 }
 
+.map-preview__generator {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 54px;
+  padding: 8px clamp(12px, 3vw, 32px);
+  border-top: 1px solid #e4e9ed;
+  background: #f7f9fa;
+}
+
+.map-preview__generator > div {
+  display: grid;
+  gap: 2px;
+}
+
+.map-preview__generator span {
+  color: #5c5c5c;
+  font-size: 0.9rem;
+}
+
+.map-preview__generator button,
+.map-preview__select {
+  border: 0;
+  border-radius: 999px;
+  padding: 9px 16px;
+  background: var(--tda-blue);
+  color: #ffffff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.map-preview__generator button:disabled {
+  cursor: wait;
+  opacity: 0.65;
+}
+
+.map-preview__chosen {
+  color: #176f35;
+  font-weight: 600;
+}
+
+.map-preview__error {
+  color: #a32121;
+}
+
 .map-preview__canvas {
+  position: relative;
   flex: 1;
   min-height: 0;
+}
+
+.map-preview__select {
+  position: absolute;
+  z-index: 2;
+  bottom: 16px;
+  left: 16px;
+  box-shadow: 0 3px 12px rgb(2 87 165 / 0.22);
 }
 
 .map-preview-loading {
@@ -416,5 +471,13 @@ mark {
   .map-preview__heading {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .map-preview__generator {
+    flex-wrap: wrap;
+  }
+
+  .map-preview__generator > div {
+    flex: 1 1 100%;
   }
 }

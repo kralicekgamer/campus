@@ -60,7 +60,7 @@ test("každá zastávka leží na mapě uvnitř čtverce a přesně na bodě sil
 });
 
 test("všechny tři generované seedy zachovají každou zastávku jako samostatný bod na ulici", () => {
-  const expectedSeeds = [20261209, 20261210, 20261211];
+  const expectedSeeds = [3359081467, 20261210, 20261211];
   for (const [index, candidate] of previewMaps.entries()) {
     assert.equal(candidate.seed, expectedSeeds[index]);
     const { scale, offset } = candidate.stopTransform;
