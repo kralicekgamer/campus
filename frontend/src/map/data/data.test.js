@@ -73,3 +73,16 @@ test("budovy se nepřekrývají", () => {
     }
   }
 });
+
+test("budovy nestojí v řece", () => {
+  const rp = P(map.river.points);
+  for (const b of map.buildings) {
+    const pts = P(b.points);
+    for (let i = 0; i < pts.length; i++) {
+      for (let k = 0; k < rp.length - 1; k++) {
+        const d = segmentDistance(pts[i], pts[(i + 1) % pts.length], rp[k], rp[k + 1]);
+        assert.ok(d > map.river.width / 2, `${b.id} zasahuje do řeky`);
+      }
+    }
+  }
+});
