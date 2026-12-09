@@ -21,7 +21,7 @@ const LAYERS = [
 /**
  * Mapa: vygenerovaný čtverec (data/map.json), oříznutý na tvar místa, které dostane (PC na šířku, telefon na výšku).
  * Podklad (bez přepínače): parky a stromy.
- * Vrstvy jdou vypnout v panelu vpravo dole; fungují silnice, budovy a zastávky (z API, klik = detail), linky a vozidla jsou připravené přepínače.
+ * Vrstvy jdou vypnout v panelu vpravo dole; kliknutí na zastávku otevře stručné textové informace přímo nad mapou.
  * Zoom (kolečko, pinch) a posun (tažení) jsou omezené na čtverec, mimo mapu se vyjet nedá.
  */
 export default function CampusMap({ mapData = defaultMap, stopsOverride }) {
@@ -33,22 +33,45 @@ export default function CampusMap({ mapData = defaultMap, stopsOverride }) {
   const [stops, setStops] = useState(() => stopsOverride
     ? { status: "ready", data: stopsOverride, error: "" }
     : { status: "loading", data: [], error: "" });
+  const [selectedStop, setSelectedStop] = useState(null);
 
   useEffect(() => {
+    setSelectedStop(null);
     if (stopsOverride) {
       setStops({ status: "ready", data: stopsOverride, error: "" });
       return;
     }
     getStops()
-      .then((data) => setStops({ status: "ready", data, error: "" }))
-      .catch((e) => setStops({ status: "error", data: [], error: e.message }));
-  }, [stopsOverride]);
+      .then((data) => {
+        const embeddedById = new Map((map.stops ?? []).map((stop) => [String(stop.id), stop]));
+        const enriched = data.map((stop) => ({ ...embeddedById.get(String(stop.id)), ...stop }));
+        setStops({ status: "ready", data: enriched, error: "" });
+      })
+      .catch((e) => {
+        if (map.stops?.length) setStops({ status: "ready", data: map.stops, error: "" });
+        else setStops({ status: "error", data: [], error: e.message });
+      });
+  }, [map, stopsOverride]);
+
+  useEffect(() => {
+    if (!selectedStop) return undefined;
+    const closeOnEscape = (event) => {
+      if (event.key === "Escape") setSelectedStop(null);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+    return () => window.removeEventListener("keydown", closeOnEscape);
+  }, [selectedStop]);
 
   const content = {
     roads: <Roads roads={map.roads} />,
     buildings: <Buildings buildings={map.buildings} />,
     stops: (
-      <StopsLayer stops={stops.data} transform={map.stopTransform} onStopClick={(stop) => (window.location.href = `/stops/${stop.id}`)} />
+      <StopsLayer
+        stops={stops.data}
+        transform={map.stopTransform}
+        selectedStopId={selectedStop?.id}
+        onStopClick={setSelectedStop}
+      />
     ),
   };
 
@@ -81,6 +104,42 @@ export default function CampusMap({ mapData = defaultMap, stopsOverride }) {
         <p className={`map-status${stops.status === "error" ? " map-status--error" : ""}`} role="status">
           {stopsMessage}
         </p>
+      )}
+      {selectedStop && visible.stops && (
+        <aside className="map-stop-popup" role="dialog" aria-label={`Informace o zastávce ${selectedStop.name}`}>
+          <button
+            className="map-stop-popup__close"
+            type="button"
+            aria-label="Zavřít informace o zastávce"
+            onClick={() => setSelectedStop(null)}
+          >
+            Zavřít
+          </button>
+          <p className="map-stop-popup__eyebrow">Zastávka</p>
+          <h2>{selectedStop.name}</h2>
+          {selectedStop.lines?.length > 0 && (
+            <p className="map-stop-popup__lines">
+              Linky: {Array.isArray(selectedStop.lines) ? selectedStop.lines.join(", ") : selectedStop.lines}
+            </p>
+          )}
+          <dl>
+            {[
+              ["wheelchair_accessible", "Bezbariérový přístup"],
+              ["has_shelter", "Přístřešek"],
+              ["has_bench", "Lavička"],
+              ["has_ticket_machine", "Automat na jízdenky"],
+              ["has_display", "Odjezdový panel"],
+              ["has_wifi", "Wi-Fi"],
+              ["is_on_request", "Zastávka na znamení"],
+            ].filter(([key]) => selectedStop[key] !== undefined && selectedStop[key] !== null)
+              .map(([key, label]) => (
+                <div key={key}>
+                  <dt>{label}</dt>
+                  <dd>{selectedStop[key] ? "Ano" : "Ne"}</dd>
+                </div>
+              ))}
+          </dl>
+        </aside>
       )}
       <LayerControl layers={LAYERS} visible={visible} onToggle={toggle} />
     </div>

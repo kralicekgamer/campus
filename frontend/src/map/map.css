@@ -90,6 +90,87 @@
   outline: none;
 }
 
+.map-stop-popup {
+  position: absolute;
+  z-index: 3;
+  top: 16px;
+  left: 50%;
+  width: min(340px, calc(100% - 32px));
+  max-height: min(60%, 420px);
+  overflow: auto;
+  padding: 18px 20px;
+  transform: translateX(-50%);
+  border: 1px solid #e1e6ea;
+  border-radius: 14px;
+  background: #ffffff;
+  box-shadow: 0 5px 20px rgb(2 87 165 / 0.22);
+  color: #1a1a1a;
+}
+
+.map-stop-popup__close {
+  float: right;
+  margin: 0 0 8px 12px;
+  border: 0;
+  border-radius: 999px;
+  padding: 6px 10px;
+  background: #eef4f8;
+  color: #0257a5;
+  font: inherit;
+  cursor: pointer;
+}
+
+.map-stop-popup__close:focus-visible {
+  outline: 3px solid #91f5ad;
+  outline-offset: 2px;
+}
+
+.map-stop-popup__eyebrow {
+  margin: 0 0 2px;
+  color: #0070bb;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.map-stop-popup h2 {
+  margin: 0 0 6px;
+  color: #0257a5;
+  font-size: 1.25rem;
+}
+
+.map-stop-popup__lines {
+  margin: 0 0 12px;
+  color: #5c5c5c;
+  font-weight: 600;
+}
+
+.map-stop-popup dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px 14px;
+  margin: 0;
+}
+
+.map-stop-popup dl div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  border-top: 1px solid #edf0f2;
+  padding-top: 6px;
+  font-size: 0.88rem;
+}
+
+.map-stop-popup dt {
+  color: #5c5c5c;
+}
+
+.map-stop-popup dd {
+  margin: 0;
+  color: #1a1a1a;
+  font-weight: 600;
+}
+
 /* Hláška o načítání / chybě zastávek nahoře uprostřed */
 .map-status {
   position: absolute;
@@ -201,5 +282,16 @@
   .layer-control legend {
     grid-column: 1 / -1;
     margin-bottom: 0;
+  }
+
+  .map-stop-popup {
+    top: 10px;
+    width: calc(100% - 20px);
+    padding: 14px 16px;
+  }
+
+  .map-stop-popup dl {
+    grid-template-columns: 1fr;
+    gap: 4px;
   }
 }
