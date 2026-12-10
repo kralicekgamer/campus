@@ -699,7 +699,7 @@ a.line-card:focus-visible {
 
 .network {
   margin-top: var(--space-5);
-  padding: var(--space-4);
+  padding: var(--space-3) var(--space-4);
   border-radius: var(--radius);
   background: var(--tda-white);
 }
@@ -710,7 +710,7 @@ a.line-card:focus-visible {
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-2) var(--space-4);
-  margin-bottom: var(--space-3);
+  margin-bottom: var(--space-2);
 }
 
 .network__head h2 {
@@ -802,7 +802,8 @@ a.line-card:focus-visible {
 }
 
 /* Trasa je odkaz na detail linky: široká neviditelná plocha pro klepnutí, zelený obrys při fokusu */
-.network-map__link {
+.network-map__link,
+.network-map__precise {
   cursor: pointer;
   outline: none;
 }
@@ -814,6 +815,10 @@ a.line-card:focus-visible {
   stroke-linecap: round;
   stroke-linejoin: round;
   pointer-events: stroke;
+}
+
+.network-map__hit--precise {
+  stroke-width: 18;
 }
 
 .network-map__halo {

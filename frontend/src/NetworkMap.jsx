@@ -64,6 +64,23 @@ export default function NetworkMap({ lineDetails, stops, activeId, pinnedId, onH
             </a>
           ))}
 
+          {/* Where routes meet, the wide tap areas overlap. A narrow copy of each route on top
+              makes a tap on the visible line itself always open that line. Keyboard and screen
+              readers use the links above, so these copies are hidden from them. */}
+          {schema.routes.map(({ line, d }) => (
+            <a
+              key={line.id}
+              href={lineHref(line)}
+              className="network-map__precise"
+              tabIndex={-1}
+              aria-hidden="true"
+              onMouseEnter={() => onHover(line.id)}
+              onMouseLeave={() => onHover(null)}
+            >
+              <path d={d} className="network-map__hit network-map__hit--precise" />
+            </a>
+          ))}
+
           {schema.routes.map(({ line, d, length }) => (
             <path
               key={line.id}

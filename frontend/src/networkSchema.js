@@ -5,32 +5,33 @@
 // Only the drawing position of each stop is presentation: SCHEMATIC_POSITIONS was traced from
 // the official network map. A stop without a schematic position falls back to its API x/y.
 
-export const VIEW_BOX = { width: 1000, height: 720 };
+export const VIEW_BOX = { width: 1000, height: 590 };
 
-// Stop id -> [x, y, label side] in the 1000x720 viewBox.
+// Stop id -> [x, y, label side] in the 1000x590 viewBox. Vertical spacing is the traced
+// map compressed to 83 % so the schematic fits a laptop screen; x is unchanged.
 export const SCHEMATIC_POSITIONS = {
-  1: [67, 261, "belowleft"],
-  2: [428, 103, "right"],
-  3: [556, 200, "right"],
-  4: [727, 353, "aboveright"],
-  5: [904, 373, "below"],
-  6: [428, 34, "right"],
-  7: [428, 248, "right"],
-  8: [428, 392, "right"],
-  9: [428, 515, "right"],
-  10: [428, 592, "right"],
-  11: [428, 677, "right"],
-  12: [61, 486, "belowleft"],
-  13: [243, 430, "above"],
-  14: [581, 466, "below"],
-  15: [875, 479, "below"],
+  1: [67, 214, "belowleft"],
+  2: [428, 83, "right"],
+  3: [556, 164, "right"],
+  4: [727, 291, "aboveright"],
+  5: [904, 307, "below"],
+  6: [428, 26, "right"],
+  7: [428, 204, "right"],
+  8: [428, 323, "right"],
+  9: [428, 425, "right"],
+  10: [428, 489, "right"],
+  11: [428, 560, "right"],
+  12: [61, 401, "belowleft"],
+  13: [243, 355, "above"],
+  14: [581, 385, "right"],
+  15: [875, 395, "below"],
 };
 
 // API x/y are campus map coordinates (roughly 0-100 wide, 0-110 tall).
 function fallbackPosition(stop) {
   if (typeof stop?.x !== "number" || typeof stop?.y !== "number") return null;
   const x = 40 + Math.min(Math.max(stop.x, 0), 100) * 9.2;
-  const y = 20 + Math.min(Math.max(stop.y, 0), 110) * 6;
+  const y = 20 + Math.min(Math.max(stop.y, 0), 110) * 5;
   return [Math.round(x), Math.round(y), "right"];
 }
 

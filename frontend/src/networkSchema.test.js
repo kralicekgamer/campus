@@ -19,7 +19,7 @@ test("routeStops sorts by position and handles missing routes", () => {
 test("buildSchema draws each line in API stop order with its colour", () => {
   const { routes } = buildSchema([lineA, lineB]);
   assert.equal(routes.length, 2);
-  assert.equal(routes[0].d, "M67,261 L428,103 L556,200");
+  assert.equal(routes[0].d, "M67,214 L428,83 L556,164");
   assert.equal(routes[0].line.color, "#01AC4B");
   assert.deepEqual(routes[1].stopNames, ["Hopper Hall", "Ada Exchange", "Compiler Court"]);
   assert.ok(routes[0].length > 0);
@@ -46,7 +46,7 @@ test("a stop with no schematic position uses its API coordinates", () => {
   ] }] };
   const { stops } = buildSchema([line], [{ id: 99, x: 50, y: 50, is_transfer: false }]);
   const s = stops.find((x) => x.id === 99);
-  assert.deepEqual([s.x, s.y], [500, 320]);
+  assert.deepEqual([s.x, s.y], [500, 270]);
 });
 
 test("lineHref matches the line card link", () => {
