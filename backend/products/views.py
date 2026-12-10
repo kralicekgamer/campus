@@ -140,11 +140,21 @@ class StopViewSet(viewsets.ModelViewSet):
         return response
 
 
-class LineViewSet(viewsets.ReadOnlyModelViewSet):
-    """GET /api/v1/lines and GET /api/v1/lines/{id} from Lines.yaml."""
+class LineViewSet(viewsets.ModelViewSet):
+    """/api/v1/lines from Lines.yaml: reads are public, writes need the admin bearer key."""
 
     queryset = Line.objects.order_by("id")
     serializer_class = LineSerializer
+    permission_classes = [StopAdminKeyPermission]
+    http_method_names = ["get", "post", "put", "delete", "head", "options"]
+
+    def get_authenticate_header(self, request):
+        return "Bearer"
+
+    def update(self, request, *args, **kwargs):
+        # PUT replaces the whole line (Lines.yaml); partial updates are not offered.
+        kwargs["partial"] = False
+        return super().update(request, *args, **kwargs)
 
     def get_queryset(self):
         if self.action == "retrieve":
@@ -167,7 +177,7 @@ class LineViewSet(viewsets.ReadOnlyModelViewSet):
         if pk is not None and (not pk.isascii() or not pk.isdecimal() or int(pk) < 1):
             raise ValidationError("Invalid line ID.")
         if pk is not None and int(pk) > 9223372036854775807:
-            raise NotFound("Line not found.")
+            raise NotFound("Line not found")
 
     def get_object(self):
         try:
@@ -176,8 +186,26 @@ class LineViewSet(viewsets.ReadOnlyModelViewSet):
             raise NotFound("Line not found")
 
     def handle_exception(self, exc):
+        # Lines.yaml error shape: {"error": "<message>"}
         response = super().handle_exception(exc)
-        if response.status_code >= 400:
-            detail = response.data.get("detail", response.data) if isinstance(response.data, dict) else response.data
-            response.data = {"error": str(detail)}
+        if response.status_code == 401:
+            response.data = {"error": "Unauthorized"}
+        elif response.status_code >= 400:
+            response.data = {"error": error_message(response.data)}
         return response
+
+
+def error_message(data):
+    """Flattens DRF error details ({"color": ["..."]}) into one readable line."""
+    if isinstance(data, dict):
+        if set(data) == {"detail"}:
+            return str(data["detail"])
+        parts = []
+        for field, errors in data.items():
+            errors = errors if isinstance(errors, list) else [errors]
+            text = " ".join(str(e) for e in errors)
+            parts.append(text if field == "non_field_errors" else f"{field}: {text}")
+        return "Invalid request data: " + "; ".join(parts)
+    if isinstance(data, list):
+        return " ".join(str(e) for e in data)
+    return str(data)

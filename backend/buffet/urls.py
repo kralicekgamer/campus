@@ -22,8 +22,8 @@ from products.views import LineViewSet, StopViewSet, TeamView
 stop_list = StopViewSet.as_view({"get": "list", "post": "create"})
 stop_detail = StopViewSet.as_view({"get": "retrieve", "put": "update", "delete": "destroy"})
 stop_lines = StopViewSet.as_view({"get": "lines"})
-line_list = LineViewSet.as_view({"get": "list"})
-line_detail = LineViewSet.as_view({"get": "retrieve"})
+line_list = LineViewSet.as_view({"get": "list", "post": "create"})
+line_detail = LineViewSet.as_view({"get": "retrieve", "put": "update", "delete": "destroy"})
 
 
 def health(request):
