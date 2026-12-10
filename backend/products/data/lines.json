@@ -1,0 +1,26 @@
+{
+  "_source": "Official Think different Academy transport network map (Phase 3 attachment). Stop order is read from the map. Directions are not drawn on the map: 'outbound' follows the order below, 'inbound' is the same stops reversed. Colours are sampled from the map legend.",
+  "lines": [
+    {
+      "number": "A",
+      "name": "Green Line",
+      "type": "metro",
+      "color": "#01AC4B",
+      "stops": ["Turing Terminal", "Ada Exchange", "Pixel Park", "Byte Square", "Stack Garden"]
+    },
+    {
+      "number": "B",
+      "name": "Yellow Line",
+      "type": "metro",
+      "color": "#FEC503",
+      "stops": ["Hopper Hall", "Ada Exchange", "Compiler Court", "Kernel Hub", "Syntax Square", "Lambda Lane", "Campus Gate"]
+    },
+    {
+      "number": "C",
+      "name": "Red Line",
+      "type": "metro",
+      "color": "#EA1621",
+      "stops": ["Edison East", "Notebook Quay", "Kernel Hub", "Library Loop", "Byte Square", "Quantum Commons"]
+    }
+  ]
+}

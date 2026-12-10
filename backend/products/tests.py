@@ -1,10 +1,12 @@
+from io import StringIO
 from unittest.mock import patch
 
-from django.db import OperationalError
+from django.core.management import call_command
+from django.db import IntegrityError, OperationalError, connection, transaction
 from django.test import TestCase
 from rest_framework.test import APIClient
 
-from .models import Stop
+from .models import Line, Route, RouteStop, Stop
 
 
 class TeamApiTests(TestCase):
@@ -258,3 +260,155 @@ class SeedStopsTests(TestCase):
         if public.exists():  # frontend isn't in the backend Docker image
             for s in Stop.objects.all():
                 self.assertTrue((public / s.image_url.lstrip("/")).exists(), s.image_url)
+
+
+# Transcribed by hand from the official network map (Phase 3 attachment),
+# independently of products/data/lines.json, so the seed is checked against the map.
+OFFICIAL_LINES = {
+    "A": ("Green Line", ["Turing Terminal", "Ada Exchange", "Pixel Park", "Byte Square", "Stack Garden"]),
+    "B": ("Yellow Line", ["Hopper Hall", "Ada Exchange", "Compiler Court", "Kernel Hub",
+                          "Syntax Square", "Lambda Lane", "Campus Gate"]),
+    "C": ("Red Line", ["Edison East", "Notebook Quay", "Kernel Hub", "Library Loop",
+                       "Byte Square", "Quantum Commons"]),
+}
+
+
+class LineSeedTests(TestCase):
+    def setUp(self):
+        call_command("seed_stops", stdout=StringIO())
+        call_command("seed_lines", stdout=StringIO())
+
+    def route_stop_names(self, number, direction):
+        route = Route.objects.get(line__number=number, direction=direction)
+        return [rs.stop.name for rs in route.route_stops.order_by("position")]
+
+    def test_every_line_has_both_directions_with_stops_in_map_order(self):
+        self.assertEqual(sorted(Line.objects.values_list("number", flat=True)), ["A", "B", "C"])
+        for number, (name, stops) in OFFICIAL_LINES.items():
+            line = Line.objects.get(number=number)
+            self.assertEqual(line.name, name)
+            self.assertEqual(line.type, "metro")
+            self.assertRegex(line.color, r"^#[0-9A-Fa-f]{6}$")
+            self.assertEqual(self.route_stop_names(number, "outbound"), stops)
+            self.assertEqual(self.route_stop_names(number, "inbound"), stops[::-1])
+
+    def test_positions_start_at_one_and_are_consecutive(self):
+        for route in Route.objects.all():
+            positions = list(route.route_stops.order_by("position").values_list("position", flat=True))
+            self.assertEqual(positions, list(range(1, len(positions) + 1)))
+
+    def test_seeding_twice_does_not_duplicate(self):
+        call_command("seed_lines", stdout=StringIO())
+        self.assertEqual(Line.objects.count(), 3)
+        self.assertEqual(Route.objects.count(), 6)
+        self.assertEqual(RouteStop.objects.count(), 2 * (5 + 7 + 6))
+
+
+class LineApiTests(TestCase):
+    def setUp(self):
+        call_command("seed_stops", stdout=StringIO())
+        call_command("seed_lines", stdout=StringIO())
+        self.client = APIClient()
+
+    def test_list_returns_lines_from_database(self):
+        response = self.client.get("/api/v1/lines")
+
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual([line["number"] for line in body], ["A", "B", "C"])
+        for line in body:
+            self.assertEqual(set(line), {"id", "number", "name", "type", "color"})
+        Line.objects.filter(number="C").update(name="Changed in DB")
+        self.assertEqual(self.client.get("/api/v1/lines").json()[2]["name"], "Changed in DB")
+
+    def test_detail_returns_routes_named_after_their_terminus(self):
+        line = Line.objects.get(number="A")
+        response = self.client.get(f"/api/v1/lines/{line.id}")
+
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual(body["number"], "A")
+        self.assertEqual(body["name"], "Green Line")
+        outbound = Route.objects.get(line=line, direction="outbound")
+        inbound = Route.objects.get(line=line, direction="inbound")
+        self.assertEqual([(r["id"], r["direction"]) for r in body["routes"]], [
+            (outbound.id, "Stack Garden"),
+            (inbound.id, "Turing Terminal"),
+        ])
+        for route in body["routes"]:
+            self.assertEqual(set(route), {"id", "direction", "stops"})
+
+    def test_detail_lists_route_stops_in_stored_order(self):
+        line = Line.objects.get(number="A")
+        routes = self.client.get(f"/api/v1/lines/{line.id}").json()["routes"]
+        expected = OFFICIAL_LINES["A"][1]
+
+        self.assertEqual([s["name"] for s in routes[0]["stops"]], expected)
+        self.assertEqual([s["name"] for s in routes[1]["stops"]], expected[::-1])
+        for route in routes:
+            self.assertEqual([s["position"] for s in route["stops"]], list(range(1, len(expected) + 1)))
+            for s in route["stops"]:
+                self.assertEqual(Stop.objects.get(pk=s["id"]).name, s["name"])
+
+    def test_stop_lines_returns_each_serving_line_once(self):
+        ada = Stop.objects.get(name="Ada Exchange")
+        response = self.client.get(f"/api/v1/stops/{ada.id}/lines")
+
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual([line["number"] for line in body], ["A", "B"])
+        self.assertEqual(set(body[0]), {"id", "number", "name", "type", "color"})
+
+    def test_stop_lines_for_every_stop_matches_the_map(self):
+        for stop in Stop.objects.all():
+            expected = sorted(n for n, (_, stops) in OFFICIAL_LINES.items() if stop.name in stops)
+            numbers = [l["number"] for l in self.client.get(f"/api/v1/stops/{stop.id}/lines").json()]
+            self.assertEqual(numbers, expected, stop.name)
+
+    def test_stop_lines_for_unknown_or_invalid_stop(self):
+        self.assertEqual(self.client.get("/api/v1/stops/999999/lines").status_code, 404)
+        self.assertEqual(self.client.get("/api/v1/stops/abc/lines").status_code, 400)
+        self.assertIn("error", self.client.get("/api/v1/stops/999999/lines").json())
+
+    def test_unknown_line_returns_swagger_error(self):
+        response = self.client.get("/api/v1/lines/999999")
+
+        self.assertEqual(response.status_code, 404)
+        self.assertEqual(response.json(), {"error": "Line not found"})
+
+    def test_invalid_line_id_returns_error(self):
+        for bad_id in ["abc", "0", "-1"]:
+            response = self.client.get(f"/api/v1/lines/{bad_id}")
+            self.assertIn(response.status_code, (400, 404))
+            self.assertIn("error", response.json())
+
+
+class RouteDatabaseConstraintTests(TestCase):
+    """Raw SQL inserts, so neither Django's choices nor a serializer can hide a missing constraint."""
+
+    def setUp(self):
+        self.line = Line.objects.create(number="T", name="Test", type="metro", color="#000000")
+
+    def insert_route(self, line_id, direction):
+        with transaction.atomic(), connection.cursor() as cursor:
+            cursor.execute(
+                "INSERT INTO products_route (line_id, direction) VALUES (%s, %s)", [line_id, direction]
+            )
+            # SQLite checks foreign keys only at commit; force the check inside this block.
+            connection.check_constraints(table_names=["products_route"])
+
+    def test_outbound_and_inbound_are_accepted(self):
+        self.insert_route(self.line.id, "outbound")
+        self.insert_route(self.line.id, "inbound")
+        self.assertEqual(Route.objects.filter(line=self.line).count(), 2)
+
+    def test_other_directions_are_rejected_by_the_database(self):
+        for direction in ["sideways", "", "Stack Garden", "OUTBOUND", "outbound "]:
+            with self.subTest(direction=direction), self.assertRaises(IntegrityError):
+                self.insert_route(self.line.id, direction)
+        self.assertFalse(Route.objects.filter(line=self.line).exists())
+
+    def test_route_requires_an_existing_line(self):
+        for line_id in [None, 999999]:
+            with self.subTest(line_id=line_id), self.assertRaises(IntegrityError):
+                self.insert_route(line_id, "outbound")

@@ -1,7 +1,9 @@
 import hmac
 
+from django.db.models import Prefetch
 from django.http import Http404
 from rest_framework import status, viewsets
+from rest_framework.decorators import action
 from rest_framework.exceptions import (
     AuthenticationFailed,
     NotFound,
@@ -10,8 +12,14 @@ from rest_framework.exceptions import (
 from rest_framework.permissions import BasePermission, SAFE_METHODS
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from .models import Product, Stop, Team
-from .serializers import ProductSerializer, StopSerializer, TeamSerializer
+from .models import Line, Product, Route, RouteStop, Stop, Team
+from .serializers import (
+    LineDetailSerializer,
+    LineSerializer,
+    ProductSerializer,
+    StopSerializer,
+    TeamSerializer,
+)
 
 
 class ProductViewSet(viewsets.ModelViewSet):
@@ -116,6 +124,56 @@ class StopViewSet(viewsets.ModelViewSet):
                 and significant_digits > max_id
             ):
                 raise NotFound("Stop not found.")
+
+    @action(detail=True, methods=["get"])
+    def lines(self, request, pk=None):
+        """GET /api/v1/stops/{id}/lines: our proposed contract, Lines.yaml does not define it."""
+        stop = self.get_object()
+        lines = Line.objects.filter(routes__route_stops__stop=stop).distinct().order_by("id")
+        return Response(LineSerializer(lines, many=True).data)
+
+    def handle_exception(self, exc):
+        response = super().handle_exception(exc)
+        if response.status_code >= 400:
+            detail = response.data.get("detail", response.data) if isinstance(response.data, dict) else response.data
+            response.data = {"error": str(detail)}
+        return response
+
+
+class LineViewSet(viewsets.ReadOnlyModelViewSet):
+    """GET /api/v1/lines and GET /api/v1/lines/{id} from Lines.yaml."""
+
+    queryset = Line.objects.order_by("id")
+    serializer_class = LineSerializer
+
+    def get_queryset(self):
+        if self.action == "retrieve":
+            return Line.objects.prefetch_related(
+                Prefetch(
+                    "routes",
+                    queryset=Route.objects.order_by("-direction").prefetch_related(
+                        Prefetch("route_stops", queryset=RouteStop.objects.select_related("stop").order_by("position"))
+                    ),
+                )
+            )
+        return super().get_queryset()
+
+    def get_serializer_class(self):
+        return LineDetailSerializer if self.action == "retrieve" else LineSerializer
+
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)
+        pk = kwargs.get("pk")
+        if pk is not None and (not pk.isascii() or not pk.isdecimal() or int(pk) < 1):
+            raise ValidationError("Invalid line ID.")
+        if pk is not None and int(pk) > 9223372036854775807:
+            raise NotFound("Line not found.")
+
+    def get_object(self):
+        try:
+            return super().get_object()
+        except Http404:
+            raise NotFound("Line not found")
 
     def handle_exception(self, exc):
         response = super().handle_exception(exc)

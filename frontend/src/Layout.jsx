@@ -6,6 +6,7 @@ export function SiteHeader() {
       </a>
       <nav className="site-nav">
         <a href="/stops">Zastávky</a>
+        <a href="/linky">Linky</a>
         <a href="/mapa">Mapa</a>
       </nav>
     </header>

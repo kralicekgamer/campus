@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import Product, Stop, Team, TeamMember
+from .models import Line, Product, Route, RouteStop, Stop, Team, TeamMember
 
 
 class ProductSerializer(serializers.ModelSerializer):
@@ -71,3 +71,41 @@ class StopSerializer(serializers.ModelSerializer):
                     }
                 )
         return super().to_internal_value(data)
+
+
+class LineSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Line
+        fields = ["id", "number", "name", "type", "color"]
+
+
+class RouteStopSerializer(serializers.ModelSerializer):
+    # Our proposed contract (Lines.yaml has no stops in Route): stop id, name, position.
+    id = serializers.IntegerField(source="stop.id")
+    name = serializers.CharField(source="stop.name")
+
+    class Meta:
+        model = RouteStop
+        fields = ["id", "name", "position"]
+
+
+class RouteSerializer(serializers.ModelSerializer):
+    # Swagger: "direction" is a string like "Notebook Quay", so we return the name of
+    # the route's last stop; the database keeps outbound/inbound.
+    direction = serializers.SerializerMethodField()
+    stops = RouteStopSerializer(source="route_stops", many=True, read_only=True)
+
+    class Meta:
+        model = Route
+        fields = ["id", "direction", "stops"]
+
+    def get_direction(self, route):
+        route_stops = list(route.route_stops.all())
+        return route_stops[-1].stop.name if route_stops else route.direction
+
+
+class LineDetailSerializer(LineSerializer):
+    routes = RouteSerializer(many=True, read_only=True)
+
+    class Meta(LineSerializer.Meta):
+        fields = LineSerializer.Meta.fields + ["routes"]
