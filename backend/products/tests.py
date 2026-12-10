@@ -331,10 +331,44 @@ class LineApiTests(TestCase):
         self.assertEqual(body["name"], "Green Line")
         outbound = Route.objects.get(line=line, direction="outbound")
         inbound = Route.objects.get(line=line, direction="inbound")
-        self.assertEqual(body["routes"], [
-            {"id": outbound.id, "direction": "Stack Garden"},
-            {"id": inbound.id, "direction": "Turing Terminal"},
+        self.assertEqual([(r["id"], r["direction"]) for r in body["routes"]], [
+            (outbound.id, "Stack Garden"),
+            (inbound.id, "Turing Terminal"),
         ])
+        for route in body["routes"]:
+            self.assertEqual(set(route), {"id", "direction", "stops"})
+
+    def test_detail_lists_route_stops_in_stored_order(self):
+        line = Line.objects.get(number="A")
+        routes = self.client.get(f"/api/v1/lines/{line.id}").json()["routes"]
+        expected = OFFICIAL_LINES["A"][1]
+
+        self.assertEqual([s["name"] for s in routes[0]["stops"]], expected)
+        self.assertEqual([s["name"] for s in routes[1]["stops"]], expected[::-1])
+        for route in routes:
+            self.assertEqual([s["position"] for s in route["stops"]], list(range(1, len(expected) + 1)))
+            for s in route["stops"]:
+                self.assertEqual(Stop.objects.get(pk=s["id"]).name, s["name"])
+
+    def test_stop_lines_returns_each_serving_line_once(self):
+        ada = Stop.objects.get(name="Ada Exchange")
+        response = self.client.get(f"/api/v1/stops/{ada.id}/lines")
+
+        self.assertEqual(response.status_code, 200)
+        body = response.json()
+        self.assertEqual([line["number"] for line in body], ["A", "B"])
+        self.assertEqual(set(body[0]), {"id", "number", "name", "type", "color"})
+
+    def test_stop_lines_for_every_stop_matches_the_map(self):
+        for stop in Stop.objects.all():
+            expected = sorted(n for n, (_, stops) in OFFICIAL_LINES.items() if stop.name in stops)
+            numbers = [l["number"] for l in self.client.get(f"/api/v1/stops/{stop.id}/lines").json()]
+            self.assertEqual(numbers, expected, stop.name)
+
+    def test_stop_lines_for_unknown_or_invalid_stop(self):
+        self.assertEqual(self.client.get("/api/v1/stops/999999/lines").status_code, 404)
+        self.assertEqual(self.client.get("/api/v1/stops/abc/lines").status_code, 400)
+        self.assertIn("error", self.client.get("/api/v1/stops/999999/lines").json())
 
     def test_unknown_line_returns_swagger_error(self):
         response = self.client.get("/api/v1/lines/999999")

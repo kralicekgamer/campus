@@ -3,6 +3,7 @@ import hmac
 from django.db.models import Prefetch
 from django.http import Http404
 from rest_framework import status, viewsets
+from rest_framework.decorators import action
 from rest_framework.exceptions import (
     AuthenticationFailed,
     NotFound,
@@ -123,6 +124,13 @@ class StopViewSet(viewsets.ModelViewSet):
                 and significant_digits > max_id
             ):
                 raise NotFound("Stop not found.")
+
+    @action(detail=True, methods=["get"])
+    def lines(self, request, pk=None):
+        """GET /api/v1/stops/{id}/lines: our proposed contract, Lines.yaml does not define it."""
+        stop = self.get_object()
+        lines = Line.objects.filter(routes__route_stops__stop=stop).distinct().order_by("id")
+        return Response(LineSerializer(lines, many=True).data)
 
     def handle_exception(self, exc):
         response = super().handle_exception(exc)

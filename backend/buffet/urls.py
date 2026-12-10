@@ -21,6 +21,7 @@ from products.views import LineViewSet, StopViewSet, TeamView
 
 stop_list = StopViewSet.as_view({"get": "list", "post": "create"})
 stop_detail = StopViewSet.as_view({"get": "retrieve", "put": "update", "delete": "destroy"})
+stop_lines = StopViewSet.as_view({"get": "lines"})
 line_list = LineViewSet.as_view({"get": "list"})
 line_detail = LineViewSet.as_view({"get": "retrieve"})
 
@@ -40,6 +41,7 @@ urlpatterns = [
     path("api/v1/health", health),
     path("api/v1/stops", stop_list),
     path("api/v1/stops/<str:pk>", stop_detail),
+    path("api/v1/stops/<str:pk>/lines", stop_lines),
     path("api/v1/lines", line_list),
     path("api/v1/lines/<str:pk>", line_detail),
 ]
