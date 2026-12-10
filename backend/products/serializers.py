@@ -1,3 +1,5 @@
+import re
+
 from rest_framework import serializers
 from .models import Line, Product, Route, RouteStop, Stop, Team, TeamMember
 
@@ -73,10 +75,39 @@ class StopSerializer(serializers.ModelSerializer):
         return super().to_internal_value(data)
 
 
+class StrictCharField(serializers.CharField):
+    """Accepts only JSON strings (no numbers or booleans turned into text)."""
+
+    def to_internal_value(self, data):
+        if not isinstance(data, str):
+            self.fail("invalid")
+        return super().to_internal_value(data)
+
+
 class LineSerializer(serializers.ModelSerializer):
+    # LineInput in Lines.yaml: all four fields required, color as #RRGGBB.
+    number = StrictCharField(max_length=20, trim_whitespace=False)
+    name = StrictCharField(max_length=255, trim_whitespace=False)
+    type = StrictCharField(max_length=50, trim_whitespace=False)
+    color = StrictCharField(trim_whitespace=False)
+
     class Meta:
         model = Line
         fields = ["id", "number", "name", "type", "color"]
+        read_only_fields = ["id"]
+
+    def validate_color(self, value):
+        if not re.fullmatch(r"#[0-9A-Fa-f]{6}", value):
+            raise serializers.ValidationError("Color must match ^#[0-9A-Fa-f]{6}$.")
+        return value
+
+    def validate_number(self, value):
+        lines = Line.objects.filter(number=value)
+        if self.instance is not None:
+            lines = lines.exclude(pk=self.instance.pk)
+        if lines.exists():
+            raise serializers.ValidationError("A line with this number already exists.")
+        return value
 
 
 class RouteStopSerializer(serializers.ModelSerializer):

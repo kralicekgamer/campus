@@ -412,3 +412,119 @@ class RouteDatabaseConstraintTests(TestCase):
         for line_id in [None, 999999]:
             with self.subTest(line_id=line_id), self.assertRaises(IntegrityError):
                 self.insert_route(line_id, "outbound")
+
+
+LINE_PAYLOAD = {"number": "42", "name": "Campus Express", "type": "bus", "color": "#4F46E5"}
+
+
+class LineWriteApiTests(TestCase):
+    """POST/PUT/DELETE /api/v1/lines from Lines.yaml (admin bearer key)."""
+
+    def setUp(self):
+        self.client = APIClient()
+        self.admin = {"HTTP_AUTHORIZATION": f"Bearer {ADMIN_API_KEY}"}
+
+    def create(self, payload=LINE_PAYLOAD, **headers):
+        return self.client.post("/api/v1/lines", payload, format="json", **(headers or self.admin))
+
+    def test_create_read_update_delete(self):
+        created = self.create()
+        self.assertEqual(created.status_code, 201)
+        body = created.json()
+        self.assertEqual(set(body), {"id", "number", "name", "type", "color"})
+        self.assertEqual({k: body[k] for k in LINE_PAYLOAD}, LINE_PAYLOAD)
+        line_id = body["id"]
+
+        detail = self.client.get(f"/api/v1/lines/{line_id}")
+        self.assertEqual(detail.status_code, 200)
+        self.assertEqual(detail.json(), {**body, "routes": []})
+        self.assertIn(body, self.client.get("/api/v1/lines").json())
+
+        changed = {"number": "42X", "name": "Night Express", "type": "tram", "color": "#00aa11"}
+        updated = self.client.put(f"/api/v1/lines/{line_id}", changed, format="json", **self.admin)
+        self.assertEqual(updated.status_code, 200)
+        self.assertEqual(updated.json(), {"id": line_id, **changed})
+        self.assertEqual(self.client.get(f"/api/v1/lines/{line_id}").json()["name"], "Night Express")
+
+        deleted = self.client.delete(f"/api/v1/lines/{line_id}", **self.admin)
+        self.assertEqual(deleted.status_code, 204)
+        self.assertEqual(deleted.content, b"")
+        self.assertEqual(self.client.get(f"/api/v1/lines/{line_id}").status_code, 404)
+        self.assertEqual(
+            self.client.delete(f"/api/v1/lines/{line_id}", **self.admin).json(), {"error": "Line not found"}
+        )
+
+    def test_ids_are_generated_by_the_server(self):
+        first = self.create({**LINE_PAYLOAD, "id": 777}).json()
+        second = self.create({**LINE_PAYLOAD, "number": "43"}).json()
+        for line in (first, second):
+            self.assertIsInstance(line["id"], int)
+            self.assertGreaterEqual(line["id"], 1)
+        self.assertNotEqual(first["id"], 777)
+        self.assertNotEqual(first["id"], second["id"])
+
+    def test_writes_without_valid_admin_key_are_unauthorized(self):
+        line = Line.objects.create(number="9", name="Keep", type="bus", color="#000000")
+        for headers in [{}, {"HTTP_AUTHORIZATION": "Bearer wrong"}, {"HTTP_AUTHORIZATION": ADMIN_API_KEY}]:
+            with self.subTest(headers=headers):
+                requests = [
+                    self.client.post("/api/v1/lines", LINE_PAYLOAD, format="json", **headers),
+                    self.client.put(f"/api/v1/lines/{line.id}", LINE_PAYLOAD, format="json", **headers),
+                    self.client.delete(f"/api/v1/lines/{line.id}", **headers),
+                    self.client.put("/api/v1/lines/999999", LINE_PAYLOAD, format="json", **headers),
+                ]
+                for response in requests:
+                    self.assertEqual(response.status_code, 401)
+                    self.assertEqual(response.json(), {"error": "Unauthorized"})
+        line.refresh_from_db()
+        self.assertEqual(line.name, "Keep")
+        self.assertEqual(Line.objects.count(), 1)
+        self.assertEqual(self.client.get("/api/v1/lines").status_code, 200)
+
+    def test_invalid_payloads_return_400_error(self):
+        invalid = [
+            {k: v for k, v in LINE_PAYLOAD.items() if k != "name"},
+            {**LINE_PAYLOAD, "color": "red"},
+            {**LINE_PAYLOAD, "color": "#12345"},
+            {**LINE_PAYLOAD, "number": 42},
+            {**LINE_PAYLOAD, "number": "x" * 21},
+            {**LINE_PAYLOAD, "name": "x" * 256},
+            {**LINE_PAYLOAD, "type": "x" * 51},
+            {**LINE_PAYLOAD, "name": ""},
+        ]
+        for payload in invalid:
+            with self.subTest(payload=payload):
+                response = self.create(payload)
+                self.assertEqual(response.status_code, 400)
+                self.assertEqual(set(response.json()), {"error"})
+        self.assertEqual(Line.objects.count(), 0)
+        bad_json = self.client.post("/api/v1/lines", "{", content_type="application/json", **self.admin)
+        self.assertEqual(bad_json.status_code, 400)
+        self.assertIn("error", bad_json.json())
+
+    def test_duplicate_number_is_rejected(self):
+        self.create()
+        response = self.create()
+        self.assertEqual(response.status_code, 400)
+        self.assertIn("error", response.json())
+
+    def test_update_and_delete_unknown_line_return_404(self):
+        self.assertEqual(
+            self.client.put("/api/v1/lines/999999", LINE_PAYLOAD, format="json", **self.admin).json(),
+            {"error": "Line not found"},
+        )
+        response = self.client.delete("/api/v1/lines/999999", **self.admin)
+        self.assertEqual(response.status_code, 404)
+
+    def test_put_requires_all_fields(self):
+        line = self.create().json()
+        response = self.client.put(f"/api/v1/lines/{line['id']}", {"name": "Only name"}, format="json", **self.admin)
+        self.assertEqual(response.status_code, 400)
+
+    def test_deleting_a_seeded_line_removes_its_routes(self):
+        call_command("seed_stops", stdout=StringIO())
+        call_command("seed_lines", stdout=StringIO())
+        line = Line.objects.get(number="A")
+        self.assertEqual(self.client.delete(f"/api/v1/lines/{line.id}", **self.admin).status_code, 204)
+        self.assertFalse(Route.objects.filter(line_id=line.id).exists())
+        self.assertFalse(RouteStop.objects.filter(route__line_id=line.id).exists())
