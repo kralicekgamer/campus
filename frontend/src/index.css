@@ -481,3 +481,82 @@ mark {
     flex: 1 1 100%;
   }
 }
+
+/* Seznam linek: barva linky přichází z API (--line-color) */
+.line-list {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: var(--space-4);
+}
+
+.line-card {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--tda-white);
+  border-left: 8px solid var(--line-color, var(--tda-blue));
+}
+
+.line-card__number {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--line-color, var(--tda-blue));
+  font-size: 1.6rem;
+  font-weight: 700;
+}
+
+.line-card__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.line-card__name {
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--tda-blue-dark);
+}
+
+.line-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  font-weight: 300;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.line-card__color {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.line-card__swatch {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--line-color, var(--tda-blue));
+}
+
+/* Tři položky menu se na úzkém displeji nevejdou vedle loga: zalomíme je pod něj */
+@media (max-width: 520px) {
+  .site-header {
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-4);
+    background: var(--tda-blue-dark);
+  }
+
+  .site-nav {
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+  }
+}

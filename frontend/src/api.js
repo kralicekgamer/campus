@@ -60,3 +60,11 @@ export async function getStop(id) {
   }
   return res.json();
 }
+
+export async function getLines() {
+  const res = await fetch(`${API_URL}/v1/lines`);
+  if (!res.ok) {
+    throw new Error(`Nepodařilo se načíst linky (HTTP ${res.status}).`);
+  }
+  return res.json();
+}

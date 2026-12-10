@@ -48,3 +48,54 @@ class Stop(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class Line(models.Model):
+    number = models.CharField(max_length=20, unique=True)
+    name = models.CharField(max_length=255)
+    type = models.CharField(max_length=50)
+    color = models.CharField(max_length=7)
+
+    class Meta:
+        ordering = ["number"]
+
+    def __str__(self):
+        return f"{self.number} {self.name}"
+
+
+class Route(models.Model):
+    """One direction of a line; its stops are kept in RouteStop."""
+
+    OUTBOUND = "outbound"
+    INBOUND = "inbound"
+    DIRECTION_CHOICES = [(OUTBOUND, "Outbound"), (INBOUND, "Inbound")]
+
+    line = models.ForeignKey(Line, related_name="routes", on_delete=models.CASCADE)
+    direction = models.CharField(max_length=8, choices=DIRECTION_CHOICES)
+    stops = models.ManyToManyField(Stop, through="RouteStop", related_name="routes")
+
+    class Meta:
+        ordering = ["line_id", "-direction"]  # outbound before inbound
+        constraints = [
+            models.UniqueConstraint(fields=["line", "direction"], name="unique_route_direction"),
+        ]
+
+    def __str__(self):
+        return f"{self.line.number} {self.direction}"
+
+
+class RouteStop(models.Model):
+    """A stop on a route with its position (1 = first stop)."""
+
+    route = models.ForeignKey(Route, related_name="route_stops", on_delete=models.CASCADE)
+    stop = models.ForeignKey(Stop, related_name="route_stops", on_delete=models.CASCADE)
+    position = models.PositiveIntegerField()
+
+    class Meta:
+        ordering = ["route_id", "position"]
+        constraints = [
+            models.UniqueConstraint(fields=["route", "position"], name="unique_route_position"),
+        ]
+
+    def __str__(self):
+        return f"{self.route} #{self.position}: {self.stop.name}"

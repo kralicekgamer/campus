@@ -4,6 +4,7 @@ import App from "./App";
 import StopsPage from "./StopsPage";
 import StopDetailPage from "./StopDetailPage";
 import MapPage from "./MapPage";
+import LinesPage from "./LinesPage";
 import "./index.css";
 
 const MapPreviewPage = import.meta.env.DEV ? lazy(() => import("./map/MapPreviewPage")) : null;
@@ -12,6 +13,7 @@ const MapPreviewPage = import.meta.env.DEV ? lazy(() => import("./map/MapPreview
 function Page() {
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
   if (path === "/stops") return <StopsPage />;
+  if (path === "/linky") return <LinesPage />;
   if (import.meta.env.DEV && path === "/mapa/nahledy") {
     return <Suspense fallback={<p className="map-preview-loading">Načítám mapové náhledy…</p>}><MapPreviewPage /></Suspense>;
   }
