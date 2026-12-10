@@ -68,3 +68,21 @@ export async function getLines() {
   }
   return res.json();
 }
+
+export class NotFoundError extends Error {}
+
+export async function getLine(id) {
+  let res;
+  try {
+    res = await fetch(`${API_URL}/v1/lines/${id}`);
+  } catch {
+    throw new Error("Server není dostupný, zkuste to prosím později.");
+  }
+  if (res.status === 404) {
+    throw new NotFoundError("Tahle linka neexistuje.");
+  }
+  if (!res.ok) {
+    throw new Error(`Nepodařilo se načíst linku (HTTP ${res.status}).`);
+  }
+  return res.json();
+}
