@@ -5,6 +5,7 @@ import StopsPage from "./StopsPage";
 import StopDetailPage from "./StopDetailPage";
 import MapPage from "./MapPage";
 import LinesPage from "./LinesPage";
+import LineDetailPage from "./LineDetailPage";
 import "./index.css";
 
 const MapPreviewPage = import.meta.env.DEV ? lazy(() => import("./map/MapPreviewPage")) : null;
@@ -18,6 +19,8 @@ function Page() {
     return <Suspense fallback={<p className="map-preview-loading">Načítám mapové náhledy…</p>}><MapPreviewPage /></Suspense>;
   }
   if (path === "/mapa") return <MapPage />;
+  const lineDetail = path.match(/^\/linky\/(\d+)$/);
+  if (lineDetail) return <LineDetailPage id={lineDetail[1]} />;
   const detail = path.match(/^\/stops\/(\d+)$/);
   if (detail) return <StopDetailPage id={detail[1]} />;
   return <App />;
