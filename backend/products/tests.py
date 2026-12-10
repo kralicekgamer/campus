@@ -2,7 +2,7 @@ from io import StringIO
 from unittest.mock import patch
 
 from django.core.management import call_command
-from django.db import OperationalError
+from django.db import IntegrityError, OperationalError, connection, transaction
 from django.test import TestCase
 from rest_framework.test import APIClient
 
@@ -347,3 +347,34 @@ class LineApiTests(TestCase):
             response = self.client.get(f"/api/v1/lines/{bad_id}")
             self.assertIn(response.status_code, (400, 404))
             self.assertIn("error", response.json())
+
+
+class RouteDatabaseConstraintTests(TestCase):
+    """Raw SQL inserts, so neither Django's choices nor a serializer can hide a missing constraint."""
+
+    def setUp(self):
+        self.line = Line.objects.create(number="T", name="Test", type="metro", color="#000000")
+
+    def insert_route(self, line_id, direction):
+        with transaction.atomic(), connection.cursor() as cursor:
+            cursor.execute(
+                "INSERT INTO products_route (line_id, direction) VALUES (%s, %s)", [line_id, direction]
+            )
+            # SQLite checks foreign keys only at commit; force the check inside this block.
+            connection.check_constraints(table_names=["products_route"])
+
+    def test_outbound_and_inbound_are_accepted(self):
+        self.insert_route(self.line.id, "outbound")
+        self.insert_route(self.line.id, "inbound")
+        self.assertEqual(Route.objects.filter(line=self.line).count(), 2)
+
+    def test_other_directions_are_rejected_by_the_database(self):
+        for direction in ["sideways", "", "Stack Garden", "OUTBOUND", "outbound "]:
+            with self.subTest(direction=direction), self.assertRaises(IntegrityError):
+                self.insert_route(self.line.id, direction)
+        self.assertFalse(Route.objects.filter(line=self.line).exists())
+
+    def test_route_requires_an_existing_line(self):
+        for line_id in [None, 999999]:
+            with self.subTest(line_id=line_id), self.assertRaises(IntegrityError):
+                self.insert_route(line_id, "outbound")

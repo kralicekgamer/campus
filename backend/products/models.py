@@ -1,4 +1,5 @@
 from django.db import models
+from django.db.models.lookups import In
 
 class Product(models.Model):
     id = models.BigAutoField(primary_key=True)
@@ -63,6 +64,20 @@ class Line(models.Model):
         return f"{self.number} {self.name}"
 
 
+class BinaryText(models.Func):
+    """Compares text byte for byte. MySQL's default collation ignores letter case,
+    so there the value is cast to BINARY; SQLite already compares exactly."""
+
+    arity = 1
+    template = "%(expressions)s"
+    output_field = models.CharField()
+
+    def as_mysql(self, compiler, connection, **extra_context):
+        return super().as_sql(
+            compiler, connection, template="CAST(%(expressions)s AS BINARY)", **extra_context
+        )
+
+
 class Route(models.Model):
     """One direction of a line; its stops are kept in RouteStop."""
 
@@ -71,13 +86,20 @@ class Route(models.Model):
     DIRECTION_CHOICES = [(OUTBOUND, "Outbound"), (INBOUND, "Inbound")]
 
     line = models.ForeignKey(Line, related_name="routes", on_delete=models.CASCADE)
-    direction = models.CharField(max_length=8, choices=DIRECTION_CHOICES)
+    # max_length > 8: MySQL silently trims trailing spaces that do not fit, so with 8
+    # "outbound " would be stored as "outbound" instead of being rejected.
+    direction = models.CharField(max_length=16, choices=DIRECTION_CHOICES)
     stops = models.ManyToManyField(Stop, through="RouteStop", related_name="routes")
 
     class Meta:
         ordering = ["line_id", "-direction"]  # outbound before inbound
         constraints = [
             models.UniqueConstraint(fields=["line", "direction"], name="unique_route_direction"),
+            # Enforced by the database itself, not only by Django's choices.
+            models.CheckConstraint(
+                condition=In(BinaryText("direction"), ["outbound", "inbound"]),
+                name="route_direction_outbound_or_inbound",
+            ),
         ]
 
     def __str__(self):
