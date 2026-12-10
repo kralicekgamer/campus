@@ -685,3 +685,242 @@ a.line-card:hover {
 .route-stops__item a:hover {
   text-decoration: underline;
 }
+
+/* Schéma sítě na /linky: trasy, zastávky a barvy přichází z API */
+a.line-card.is-active {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 18px rgb(2 87 165 / 0.12);
+}
+
+a.line-card:focus-visible {
+  outline: 3px solid var(--tda-green);
+  outline-offset: 3px;
+}
+
+.network {
+  margin-top: var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius);
+  background: var(--tda-white);
+}
+
+.network__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-4);
+  margin-bottom: var(--space-2);
+}
+
+.network__head h2 {
+  font-size: 1.6rem;
+  color: var(--tda-blue-dark);
+}
+
+.network__hint {
+  font-weight: 300;
+}
+
+.network__chips {
+  display: none;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.network__chips button {
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0 var(--space-3);
+  border: 3px solid var(--line-color);
+  border-radius: 999px;
+  background: var(--tda-white);
+  color: var(--tda-blue-dark);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.network__chips button[aria-pressed="true"] {
+  background: var(--line-color);
+  color: var(--chip-text);
+}
+
+.network__chips button:focus-visible {
+  outline: 3px solid var(--tda-green);
+  outline-offset: 3px;
+}
+
+.network__scroll {
+  overflow-x: auto;
+}
+
+.network-map {
+  display: block;
+  width: 100%;
+  min-width: 680px;
+  max-width: 1000px;
+  height: auto;
+  margin: 0 auto;
+}
+
+.network-map__route {
+  fill: none;
+  stroke-width: 11;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: opacity 0.25s ease, stroke-width 0.25s ease;
+}
+
+.network-map__route.is-active {
+  stroke-width: 13;
+}
+
+.network-map.has-active .network-map__route:not(.is-active) {
+  opacity: 0.15;
+}
+
+.network-map__trace {
+  fill: none;
+  stroke-width: 16;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  stroke-dashoffset: var(--len);
+  pointer-events: none;
+}
+
+.network-map__trace.is-active {
+  opacity: 0.35;
+  animation: network-trace 0.9s ease-out forwards;
+}
+
+@keyframes network-trace {
+  from { stroke-dashoffset: var(--len); }
+  to { stroke-dashoffset: 0; }
+}
+
+/* Trasa je odkaz na detail linky: široká neviditelná plocha pro klepnutí, zelený obrys při fokusu */
+.network-map__link,
+.network-map__precise {
+  cursor: pointer;
+  outline: none;
+}
+
+.network-map__hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 40;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: stroke;
+}
+
+.network-map__hit--precise {
+  stroke-width: 18;
+}
+
+.network-map__halo {
+  fill: none;
+  stroke: var(--tda-green);
+  stroke-width: 24;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+}
+
+.network-map__link:focus-visible .network-map__halo {
+  opacity: 1;
+}
+
+.network-map__stop {
+  pointer-events: none;
+}
+
+.network-map__stop circle,
+.network-map__stop text {
+  transition: opacity 0.25s ease;
+}
+
+.network-map__stop text {
+  font-family: "Dosis", sans-serif;
+  font-size: 17px;
+  font-weight: 600;
+  fill: var(--tda-blue-dark);
+}
+
+.network-map__stop.is-transfer text {
+  font-weight: 800;
+}
+
+.network-map.has-active .network-map__stop:not(.on-active) {
+  opacity: 0.3;
+}
+
+.network__legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+  margin-top: var(--space-3);
+  font-weight: 600;
+  color: var(--tda-blue-dark);
+}
+
+.network__legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.network__legend i {
+  display: inline-block;
+  width: 28px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--c);
+}
+
+.network__legend .network__legend-transfer {
+  width: 18px;
+  height: 18px;
+  border: 4px solid var(--tda-blue-dark);
+  border-radius: 50%;
+  background: var(--tda-white);
+  box-shadow: 0 0 0 3px var(--tda-white), 0 0 0 6px var(--tda-blue);
+}
+
+@media (min-width: 721px) {
+  .network__hint {
+    display: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .network {
+    padding: var(--space-3);
+  }
+
+  .network__chips {
+    display: flex;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  a.line-card,
+  .network-map__route,
+  .network-map__stop circle,
+  .network-map__stop text {
+    transition: none;
+  }
+
+  a.line-card:hover,
+  a.line-card.is-active {
+    transform: none;
+  }
+
+  .network-map__trace.is-active {
+    animation: none;
+    stroke-dashoffset: 0;
+  }
+}
