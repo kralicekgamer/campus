@@ -44,13 +44,7 @@ export default function LinesPage() {
               </span>
               <span className="line-card__body">
                 <span className="line-card__name">{line.name}</span>
-                <span className="line-card__meta">
-                  <span>{TYPE_LABELS[line.type] ?? line.type}</span>
-                  <span className="line-card__color">
-                    <span className="line-card__swatch" aria-hidden="true" />
-                    {line.color}
-                  </span>
-                </span>
+                <span className="line-card__meta">{TYPE_LABELS[line.type] ?? line.type}</span>
               </span>
             </li>
           ))}

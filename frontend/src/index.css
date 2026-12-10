@@ -534,19 +534,6 @@ mark {
   text-transform: uppercase;
 }
 
-.line-card__color {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-}
-
-.line-card__swatch {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  background: var(--line-color, var(--tda-blue));
-}
-
 /* Tři položky menu se na úzkém displeji nevejdou vedle loga: zalomíme je pod něj */
 @media (max-width: 520px) {
   .site-header {
