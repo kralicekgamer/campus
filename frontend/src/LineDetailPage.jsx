@@ -66,12 +66,15 @@ export default function LineDetailPage({ id }) {
                         checked={r.id === route.id}
                         onChange={() => selectRoute(r.id)}
                       />
-                      <span>Směr {r.direction}</span>
+                      <span>{r.direction}</span>
                     </label>
                   ))}
                 </fieldset>
               ) : (
-                <p className="direction-single">Směr {route.direction}</p>
+                <div className="direction-switch">
+                  <p className="direction-switch__label">Směr jízdy</p>
+                  <p className="direction-single">{route.direction}</p>
+                </div>
               )}
 
               <h2 className="sr-only">Zastávky ve směru {route.direction}</h2>

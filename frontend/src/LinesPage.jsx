@@ -27,7 +27,12 @@ export default function LinesPage() {
         <ul className="line-list">
           {lines.map((line) => (
             <li key={line.id}>
-              <a className="line-card" href={`/linky/${line.id}`} style={{ "--line-color": line.color }}>
+              <a
+                className="line-card"
+                href={`/linky/${line.id}`}
+                style={{ "--line-color": line.color }}
+                aria-label={`Linka ${line.number}: ${line.name}, ${typeLabel(line.type)}`}
+              >
                 <LineBadge line={line} />
                 <span className="line-card__body">
                   <span className="line-card__name">{line.name}</span>

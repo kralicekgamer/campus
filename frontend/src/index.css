@@ -594,7 +594,7 @@ a.line-card:hover {
 }
 
 .direction-switch legend,
-.direction-single {
+.direction-switch__label {
   width: 100%;
   margin-bottom: var(--space-2);
   color: var(--tda-blue);
@@ -603,9 +603,11 @@ a.line-card:hover {
   text-transform: uppercase;
 }
 
+/* Linka s jediným směrem: cíl jen jako text pod nadpisem */
 .direction-single {
+  font-size: 1.15rem;
   font-weight: 600;
-  margin-bottom: var(--space-4);
+  color: var(--tda-blue-dark);
 }
 
 .direction-switch__option input {
