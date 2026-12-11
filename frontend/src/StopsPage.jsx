@@ -102,7 +102,8 @@ export default function StopsPage() {
                               style={{ background: line.color, color: textColorFor(line.color) }}
                               aria-label={`Linka ${line.number}: ${line.name}`}
                             >
-                              {line.number}
+                              <span className="stop-card__line-number">{line.number}</span>
+                              <span className="stop-card__line-icon" aria-hidden="true">↗</span>
                             </a>
                           </li>
                         ))}

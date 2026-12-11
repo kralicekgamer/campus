@@ -206,21 +206,28 @@ a:focus-visible {
   padding: 0 var(--space-4) var(--space-3);
 }
 
+/* Plný zaoblený obdélník: tučné označení linky a malá šipka ↗ */
 .stop-card__line {
-  display: grid;
-  place-items: center;
-  min-width: 32px;
-  height: 32px;
-  padding: 0 var(--space-2);
-  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 6px;
   font-size: 1rem;
   font-weight: 700;
+  line-height: 1;
   text-decoration: none;
-  transition: transform 0.15s ease;
+  transition: filter 0.15s ease;
+}
+
+.stop-card__line-icon {
+  font-size: 0.8rem;
+  font-weight: 700;
 }
 
 .stop-card__line:hover {
-  transform: scale(1.1);
+  filter: brightness(0.92);
 }
 
 .stop-card__line:focus-visible {
