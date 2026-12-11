@@ -1,0 +1,261 @@
+/* Diagram trasy na detailu linky: vodorovná čára v barvě linky, názvy zastávek šikmo nad
+   zastávkami, přestupy jako krátká svislá odbočka pod zastávkou v barvě navazující linky. */
+
+/* Obal diagramu: proměnné rozměrů */
+.route-diagram-wrap {
+  --marker: 36px;
+  --line: 12px;
+  /* místo nad čárou pro šikmé názvy a vpravo pro název poslední zastávky */
+  --label-room: 150px;
+  --label-tail: 130px;
+  position: relative;
+}
+
+.route-diagram {
+  --column: minmax(110px, 1fr);
+  display: grid;
+  grid-template-columns: repeat(var(--stop-count), var(--column));
+  list-style: none;
+  padding: var(--label-room) var(--label-tail) var(--space-3) var(--space-2);
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+
+.route-diagram__stop {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: var(--marker);
+}
+
+/* Úsek čáry k sousední zastávce (o 1 px přesahuje, aby mezi úseky nebyly švy);
+   první a poslední zastávka čáru končí ve středu značky */
+.route-diagram__stop::before {
+  content: "";
+  position: absolute;
+  top: calc(var(--marker) / 2 - var(--line) / 2);
+  left: -1px;
+  right: -1px;
+  height: var(--line);
+  background: var(--line-color, var(--tda-blue));
+}
+
+.route-diagram__stop:first-child::before {
+  left: 50%;
+}
+
+.route-diagram__stop:last-child::before {
+  right: 50%;
+}
+
+.route-diagram__stop:only-child::before {
+  display: none;
+}
+
+.route-diagram__node {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+}
+
+.route-diagram__marker {
+  position: relative;
+  z-index: 1;
+  width: var(--marker);
+  height: var(--marker);
+  border: 8px solid var(--line-color, var(--tda-blue));
+  border-radius: 50%;
+  background: var(--tda-white);
+}
+
+.route-diagram__stop.has-transfer .route-diagram__marker {
+  box-shadow: 0 0 0 4px var(--tda-white), 0 0 0 8px var(--tda-blue-dark);
+}
+
+/* Název šikmo nad zastávkou; odkaz na detail zastávky */
+.route-diagram__name {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: calc(50% + 4px);
+  white-space: nowrap;
+  transform: rotate(-38deg);
+  transform-origin: left bottom;
+  color: var(--tda-blue-dark);
+  font-size: 1.4rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-decoration: none;
+}
+
+.route-diagram__name span {
+  display: inline-block;
+  padding: 2px 6px;
+}
+
+.route-diagram__name:hover span {
+  text-decoration: underline;
+}
+
+.route-diagram__name:focus-visible {
+  outline: none;
+}
+
+.route-diagram__name:focus-visible span {
+  outline: 3px solid var(--tda-green);
+  border-radius: 4px;
+}
+
+/* Přestup: svislá odbočka pod zastávkou, popisek a velké označení linky vedle ní */
+.route-diagram__transfers {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  align-self: stretch;
+  /* odbočka (první sloupec) sedí přesně pod středem zastávky */
+  padding-left: calc(50% - var(--line) / 2);
+}
+
+.route-diagram__transfer {
+  display: grid;
+  grid-template-columns: var(--line) auto;
+  grid-template-rows: auto auto;
+  column-gap: var(--space-2);
+  align-items: center;
+}
+
+.route-diagram__branch {
+  grid-row: 1 / span 2;
+  width: var(--line);
+  height: 104px;
+  background: var(--transfer-color);
+  border-radius: 0 0 6px 6px;
+}
+
+.route-diagram__transfer-label {
+  align-self: end;
+  color: var(--tda-blue-dark);
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.route-diagram__transfer-line {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  font-size: 2.1rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform 0.15s ease;
+}
+
+.route-diagram__transfer-line:hover {
+  transform: scale(1.08);
+}
+
+.route-diagram__transfer-line:focus-visible {
+  outline: 3px solid var(--tda-green);
+  outline-offset: 3px;
+}
+
+/* Mobil: stejný seznam svisle, čára vlevo, názvy vodorovně, přestup jako odbočka doprava */
+@media (max-width: 720px) {
+  .route-diagram-wrap {
+    --marker: 32px;
+    --line: 10px;
+  }
+
+  .route-diagram {
+    grid-template-columns: 1fr;
+    padding: var(--space-2) 0 0;
+    overflow: visible;
+  }
+
+  .route-diagram__stop {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+    padding-bottom: var(--space-4);
+  }
+
+  .route-diagram__stop::before {
+    top: 0;
+    bottom: 0;
+    left: calc(var(--marker) / 2 - var(--line) / 2);
+    right: auto;
+    width: var(--line);
+    height: auto;
+  }
+
+  .route-diagram__stop:first-child::before {
+    left: calc(var(--marker) / 2 - var(--line) / 2);
+    top: calc(var(--marker) / 2);
+  }
+
+  .route-diagram__stop:last-child::before {
+    right: auto;
+    bottom: auto;
+    height: calc(var(--marker) / 2);
+  }
+
+  .route-diagram__node {
+    gap: var(--space-3);
+    align-items: center;
+  }
+
+  .route-diagram__name {
+    position: static;
+    transform: none;
+    white-space: normal;
+    font-size: 1.35rem;
+  }
+
+  .route-diagram__transfers {
+    align-self: auto;
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: var(--space-2) var(--space-3);
+    flex-basis: 100%;
+    padding-left: calc(var(--marker) / 2);
+  }
+
+  .route-diagram__transfer {
+    grid-template-columns: 36px auto auto;
+    grid-template-rows: auto;
+    column-gap: var(--space-2);
+  }
+
+  /* odbočka vede vodorovně od čáry doprava */
+  .route-diagram__branch {
+    grid-row: auto;
+    width: 36px;
+    height: var(--line);
+    border-radius: 0 5px 5px 0;
+  }
+
+  .route-diagram__transfer-label {
+    align-self: center;
+  }
+
+  .route-diagram__transfer-line {
+    width: 56px;
+    height: 56px;
+    font-size: 1.8rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .route-diagram__transfer-line {
+    transition: none;
+  }
+
+  .route-diagram__transfer-line:hover {
+    transform: none;
+  }
+}

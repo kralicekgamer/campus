@@ -287,7 +287,7 @@ class LineSeedTests(TestCase):
         for number, (name, stops) in OFFICIAL_LINES.items():
             line = Line.objects.get(number=number)
             self.assertEqual(line.name, name)
-            self.assertEqual(line.type, "metro")
+            self.assertEqual(line.type, "bus")
             self.assertRegex(line.color, r"^#[0-9A-Fa-f]{6}$")
             self.assertEqual(self.route_stop_names(number, "outbound"), stops)
             self.assertEqual(self.route_stop_names(number, "inbound"), stops[::-1])

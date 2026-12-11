@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { NotFoundError, getLine } from "./api";
+import { NotFoundError, getLine, getStopLines } from "./api";
 import Layout from "./Layout";
 import LineBadge from "./LineBadge";
 import { typeLabel } from "./lineStyle";
-import { orderedStops, pickRoute } from "./lineRoutes";
+import RouteDiagram from "./RouteDiagram";
+import { orderedStops, pickRoute, routeStopIds, transferLines } from "./lineRoutes";
 
 function initialRouteId() {
   return new URLSearchParams(window.location.search).get("smer");
@@ -12,23 +13,40 @@ function initialRouteId() {
 export default function LineDetailPage({ id }) {
   const [line, setLine] = useState(null);
   const [error, setError] = useState(null);
-  const [routeId, setRouteId] = useState(initialRouteId);
+  // Which direction is shown: ?smer=<route id> in the URL, else the first route.
+  const [routeId] = useState(initialRouteId);
+  // Stop id -> other lines serving it, from GET /v1/stops/{id}/lines. Empty until loaded;
+  // if it fails the diagram is shown without transfers.
+  const [transfers, setTransfers] = useState({});
 
   useEffect(() => {
     getLine(id).then(setLine).catch(setError);
   }, [id]);
 
   useEffect(() => {
+    if (!line) return undefined;
+    let cancelled = false;
+    const stopIds = routeStopIds(line.routes);
+    Promise.all(stopIds.map((stopId) => getStopLines(stopId).catch(() => [])))
+      .then((results) => {
+        if (cancelled) return;
+        const byStop = {};
+        stopIds.forEach((stopId, i) => {
+          const others = transferLines(results[i], line.id);
+          if (others.length) byStop[stopId] = others;
+        });
+        setTransfers(byStop);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [line]);
+
+  useEffect(() => {
     if (line) document.title = `Linka ${line.number} – Think different Academy`;
   }, [line]);
 
   const route = pickRoute(line?.routes, routeId);
-
-  function selectRoute(nextId) {
-    setRouteId(nextId);
-    // Keep the chosen direction in the URL so "back" from a stop returns to it.
-    window.history.replaceState(null, "", `?smer=${nextId}`);
-  }
 
   return (
     <Layout>
@@ -45,7 +63,7 @@ export default function LineDetailPage({ id }) {
           <header className="line-detail__header">
             <LineBadge line={line} large />
             <div>
-              <p className="eyebrow">{typeLabel(line.type)}</p>
+              <p className="eyebrow line-type">{typeLabel(line.type)}</p>
               <h1 className="page-title line-detail__title">{line.name}</h1>
             </div>
           </header>
@@ -54,40 +72,11 @@ export default function LineDetailPage({ id }) {
             <p className="notice">Tato linka zatím nemá žádnou trasu.</p>
           ) : (
             <>
-              {line.routes.length > 1 ? (
-                <fieldset className="direction-switch">
-                  <legend>Směr jízdy</legend>
-                  {line.routes.map((r) => (
-                    <label key={r.id} className="direction-switch__option">
-                      <input
-                        type="radio"
-                        name="direction"
-                        value={r.id}
-                        checked={r.id === route.id}
-                        onChange={() => selectRoute(r.id)}
-                      />
-                      <span>{r.direction}</span>
-                    </label>
-                  ))}
-                </fieldset>
-              ) : (
-                <div className="direction-switch">
-                  <p className="direction-switch__label">Směr jízdy</p>
-                  <p className="direction-single">{route.direction}</p>
-                </div>
-              )}
-
-              <h2 className="sr-only">Zastávky ve směru {route.direction}</h2>
+              <h2 className="sr-only">Zastávky trasy</h2>
               {orderedStops(route).length === 0 ? (
                 <p className="notice">Tento směr zatím nemá žádné zastávky.</p>
               ) : (
-                <ol className="route-stops" aria-live="polite">
-                  {orderedStops(route).map((stop) => (
-                    <li key={`${route.id}-${stop.position}`} className="route-stops__item">
-                      <a href={`/stops/${stop.id}`}>{stop.name}</a>
-                    </li>
-                  ))}
-                </ol>
+                <RouteDiagram line={line} stops={orderedStops(route)} transfers={transfers} />
               )}
             </>
           )}

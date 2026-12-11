@@ -1,4 +1,4 @@
-export const TYPE_LABELS = { metro: "Metro", bus: "Autobus", tram: "Tramvaj", train: "Vlak" };
+export const TYPE_LABELS = { metro: "Metro", bus: "Bus", tram: "Tramvaj", train: "Vlak" };
 
 export function typeLabel(type) {
   return TYPE_LABELS[type] ?? type;

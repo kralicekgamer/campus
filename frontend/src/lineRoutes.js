@@ -8,3 +8,15 @@ export function pickRoute(routes, requestedId) {
   if (!routes?.length) return null;
   return routes.find((route) => String(route.id) === String(requestedId)) ?? routes[0];
 }
+
+// Every stop id on any route of the line, once.
+export function routeStopIds(routes) {
+  return [...new Set((routes ?? []).flatMap((route) => (route.stops ?? []).map((stop) => stop.id)))];
+}
+
+// Transfers at a stop: the other lines serving it (from GET /v1/stops/{id}/lines), ordered by number.
+export function transferLines(stopLines, currentLineId) {
+  return (stopLines ?? [])
+    .filter((line) => String(line.id) !== String(currentLineId))
+    .sort((a, b) => String(a.number).localeCompare(String(b.number), "cs", { numeric: true }));
+}

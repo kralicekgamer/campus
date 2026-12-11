@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { orderedStops, pickRoute } from "./lineRoutes.js";
+import { orderedStops, pickRoute, routeStopIds, transferLines } from "./lineRoutes.js";
 
 test("zastávky trasy jsou seřazené podle position, ne podle pořadí v odpovědi", () => {
   const route = {
@@ -25,4 +25,22 @@ test("vybraný směr: z URL, jinak první; bez tras žádný", () => {
   assert.equal(pickRoute(routes, null).direction, "Stack Garden");
   assert.equal(pickRoute(routes, "99").direction, "Stack Garden");
   assert.equal(pickRoute([], "1"), null);
+});
+
+test("routeStopIds lists each stop of all routes once", () => {
+  const routes = [
+    { stops: [{ id: 1 }, { id: 2 }] },
+    { stops: [{ id: 2 }, { id: 1 }, { id: 5 }] },
+  ];
+  assert.deepEqual(routeStopIds(routes), [1, 2, 5]);
+  assert.deepEqual(routeStopIds(undefined), []);
+});
+
+test("transferLines leaves out the current line and sorts by number", () => {
+  const lines = [
+    { id: 3, number: "C" }, { id: 1, number: "A" }, { id: 2, number: "B" },
+  ];
+  assert.deepEqual(transferLines(lines, 1).map((l) => l.number), ["B", "C"]);
+  assert.deepEqual(transferLines([{ id: 1, number: "A" }], 1), []);
+  assert.deepEqual(transferLines(undefined, 1), []);
 });

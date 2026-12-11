@@ -69,7 +69,7 @@ export default function LinesPage() {
                   <LineBadge line={line} />
                   <span className="line-card__body">
                     <span className="line-card__name">{line.name}</span>
-                    <span className="line-card__meta">{typeLabel(line.type)}</span>
+                    <span className="line-card__meta line-type">{typeLabel(line.type)}</span>
                   </span>
                 </a>
               </li>

@@ -86,3 +86,12 @@ export async function getLine(id) {
   }
   return res.json();
 }
+
+// GET /v1/stops/{id}/lines: lines serving a stop (used for transfers on the line detail).
+export async function getStopLines(stopId) {
+  const res = await fetch(`${API_URL}/v1/stops/${stopId}/lines`);
+  if (!res.ok) {
+    throw new Error(`Nepodařilo se načíst linky zastávky (HTTP ${res.status}).`);
+  }
+  return res.json();
+}
