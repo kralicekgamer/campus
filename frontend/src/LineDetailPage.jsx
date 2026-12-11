@@ -4,7 +4,7 @@ import Layout from "./Layout";
 import LineBadge from "./LineBadge";
 import { typeLabel } from "./lineStyle";
 import RouteDiagram from "./RouteDiagram";
-import { orderedStops, pickRoute, routeStopIds, transferLines } from "./lineRoutes";
+import { nextRouteId, orderedStops, pickRoute, routeStopIds, transferLines } from "./lineRoutes";
 
 function initialRouteId() {
   return new URLSearchParams(window.location.search).get("smer");
@@ -77,34 +77,17 @@ export default function LineDetailPage({ id }) {
             <p className="notice">Tato linka zatím nemá žádnou trasu.</p>
           ) : (
             <>
-              {line.routes.length > 1 ? (
-                <fieldset className="route-direction">
-                  <legend className="sr-only">Směr jízdy</legend>
-                  {line.routes.map((r) => (
-                    <label key={r.id} className="route-direction__option">
-                      <input
-                        type="radio"
-                        name="direction"
-                        value={r.id}
-                        checked={r.id === route.id}
-                        onChange={() => selectRoute(r.id)}
-                      />
-                      <span>{r.direction}</span>
-                    </label>
-                  ))}
-                </fieldset>
-              ) : (
-                <p className="route-direction">
-                  <span className="sr-only">Směr jízdy: </span>
-                  <span className="route-direction__single">{route.direction}</span>
-                </p>
-              )}
-
-              <h2 className="sr-only">Zastávky ve směru {route.direction}</h2>
+              <h2 className="sr-only">Zastávky trasy</h2>
               {orderedStops(route).length === 0 ? (
                 <p className="notice">Tento směr zatím nemá žádné zastávky.</p>
               ) : (
-                <RouteDiagram key={route.id} line={line} stops={orderedStops(route)} transfers={transfers} />
+                <RouteDiagram
+                  line={line}
+                  direction={route.direction}
+                  stops={orderedStops(route)}
+                  transfers={transfers}
+                  onReverse={line.routes.length > 1 ? () => selectRoute(nextRouteId(line.routes, route.id)) : null}
+                />
               )}
             </>
           )}

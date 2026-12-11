@@ -9,6 +9,13 @@ export function pickRoute(routes, requestedId) {
   return routes.find((route) => String(route.id) === String(requestedId)) ?? routes[0];
 }
 
+// The route the ↔ button switches to: the next one of the line, wrapping around.
+export function nextRouteId(routes, currentId) {
+  if (!routes?.length) return null;
+  const index = routes.findIndex((route) => String(route.id) === String(currentId));
+  return routes[(index + 1) % routes.length].id;
+}
+
 // Every stop id on any route of the line, once.
 export function routeStopIds(routes) {
   return [...new Set((routes ?? []).flatMap((route) => (route.stops ?? []).map((stop) => stop.id)))];
