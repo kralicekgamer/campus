@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
-import { NotFoundError, getLine } from "./api";
+import { NotFoundError, getLine, getStopLines } from "./api";
 import Layout from "./Layout";
 import LineBadge from "./LineBadge";
 import { typeLabel } from "./lineStyle";
-import { orderedStops, pickRoute } from "./lineRoutes";
+import RouteDiagram from "./RouteDiagram";
+import { orderedStops, pickRoute, routeStopIds, transferLines } from "./lineRoutes";
 
 function initialRouteId() {
   return new URLSearchParams(window.location.search).get("smer");
@@ -13,10 +14,32 @@ export default function LineDetailPage({ id }) {
   const [line, setLine] = useState(null);
   const [error, setError] = useState(null);
   const [routeId, setRouteId] = useState(initialRouteId);
+  // Stop id -> other lines serving it, from GET /v1/stops/{id}/lines. Empty until loaded;
+  // if it fails the diagram is shown without transfers.
+  const [transfers, setTransfers] = useState({});
 
   useEffect(() => {
     getLine(id).then(setLine).catch(setError);
   }, [id]);
+
+  useEffect(() => {
+    if (!line) return undefined;
+    let cancelled = false;
+    const stopIds = routeStopIds(line.routes);
+    Promise.all(stopIds.map((stopId) => getStopLines(stopId).catch(() => [])))
+      .then((results) => {
+        if (cancelled) return;
+        const byStop = {};
+        stopIds.forEach((stopId, i) => {
+          const others = transferLines(results[i], line.id);
+          if (others.length) byStop[stopId] = others;
+        });
+        setTransfers(byStop);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [line]);
 
   useEffect(() => {
     if (line) document.title = `Linka ${line.number} – Think different Academy`;
@@ -81,13 +104,7 @@ export default function LineDetailPage({ id }) {
               {orderedStops(route).length === 0 ? (
                 <p className="notice">Tento směr zatím nemá žádné zastávky.</p>
               ) : (
-                <ol className="route-stops" aria-live="polite">
-                  {orderedStops(route).map((stop) => (
-                    <li key={`${route.id}-${stop.position}`} className="route-stops__item">
-                      <a href={`/stops/${stop.id}`}>{stop.name}</a>
-                    </li>
-                  ))}
-                </ol>
+                <RouteDiagram key={route.id} line={line} stops={orderedStops(route)} transfers={transfers} />
               )}
             </>
           )}
