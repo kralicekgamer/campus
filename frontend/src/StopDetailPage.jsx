@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { getStop } from "./api";
+import { getStop, getStopLines } from "./api";
 import Layout from "./Layout";
+import LineBadge from "./LineBadge";
 import StopImage from "./StopImage";
 
 const FEATURES = [
@@ -28,9 +29,20 @@ function backHref() {
 export default function StopDetailPage({ id }) {
   const [stop, setStop] = useState(null);
   const [error, setError] = useState("");
+  const [lines, setLines] = useState(null);
+  const [linesError, setLinesError] = useState("");
 
   useEffect(() => {
-    getStop(id).then(setStop).catch((e) => setError(e.message));
+    let cancelled = false;
+    getStop(id).then(
+      (data) => { if (!cancelled) setStop(data); },
+      (e) => { if (!cancelled) setError(e.message); },
+    );
+    getStopLines(id).then(
+      (data) => { if (!cancelled) setLines(data); },
+      (e) => { if (!cancelled) setLinesError(e.message); },
+    );
+    return () => { cancelled = true; };
   }, [id]);
 
   useEffect(() => {
@@ -50,6 +62,29 @@ export default function StopDetailPage({ id }) {
           <div>
             <p className="eyebrow">Zastávka</p>
             <h1 className="page-title">{stop.name}</h1>
+            <section className="stop-detail__lines" aria-label="Linky na zastávce">
+              {linesError ? (
+                <p className="notice notice--error" role="alert">{linesError}</p>
+              ) : !lines ? (
+                <p>Načítám linky…</p>
+              ) : lines.length === 0 ? (
+                <p>Tuto zastávku zatím neobsluhuje žádná linka.</p>
+              ) : (
+                <ul>
+                  {lines.map((line) => (
+                    <li key={line.id}>
+                      <a
+                        href={`/linky/${line.id}`}
+                        aria-label={`Linka ${line.number}: ${line.name}`}
+                        title={line.name}
+                      >
+                        <LineBadge line={line} />
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
             <ul className="features">
               {FEATURES.map(([key, label]) => (
                 <li

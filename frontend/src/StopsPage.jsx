@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { getStopLines, getStops } from "./api";
 import Layout from "./Layout";
-import { textColorFor } from "./lineStyle";
 import StopImage from "./StopImage";
 import { highlightParts, searchStops } from "./search";
 
@@ -13,8 +12,6 @@ export default function StopsPage() {
   const [stops, setStops] = useState(null);
   const [error, setError] = useState("");
   const [query, setQuery] = useState(initialQuery);
-  // Stop id -> lines serving it, from GET /v1/stops/{id}/lines. A stop whose lines fail to load
-  // simply shows no badges; the card and its link to the stop detail still work.
   const [linesByStop, setLinesByStop] = useState({});
 
   useEffect(() => {
@@ -79,37 +76,24 @@ export default function StopsPage() {
             <ul className="stop-grid">
               {results.map((stop) => (
                 <li key={stop.id}>
-                  {/* The card holds two sibling links: the stop detail and the line badges. */}
-                  <article className="stop-card">
-                    <a className="stop-card__link" href={`/stops/${stop.id}`}>
-                      <StopImage stop={stop} />
-                      {stop.is_on_request && <span className="badge">Na znamení</span>}
-                      <span className="stop-card__name">
-                        <span>
-                          {highlightParts(stop.name, query).map((part, i) =>
-                            part.match ? <mark key={i}>{part.text}</mark> : part.text,
-                          )}
+                  <a className="stop-card" href={`/stops/${stop.id}`}>
+                    <StopImage stop={stop} />
+                    {stop.is_on_request && <span className="badge">Na znamení</span>}
+                    <span className="stop-card__stripe">
+                      {linesByStop[stop.id]?.map((line) => (
+                        <span key={line.id} style={{ backgroundColor: line.color }} title={`Linka ${line.number}`}>
+                          <span className="sr-only">Linka {line.number}</span>
                         </span>
+                      ))}
+                    </span>
+                    <span className="stop-card__name">
+                      <span>
+                        {highlightParts(stop.name, query).map((part, i) =>
+                          part.match ? <mark key={i}>{part.text}</mark> : part.text,
+                        )}
                       </span>
-                    </a>
-                    {linesByStop[stop.id]?.length > 0 && (
-                      <ul className="stop-card__lines" aria-label={`Linky na zastávce ${stop.name}`}>
-                        {linesByStop[stop.id].map((line) => (
-                          <li key={line.id}>
-                            <a
-                              className="stop-card__line"
-                              href={`/linky/${line.id}`}
-                              style={{ background: line.color, color: textColorFor(line.color) }}
-                              aria-label={`Linka ${line.number}: ${line.name}`}
-                            >
-                              <span className="stop-card__line-number">{line.number}</span>
-                              <span className="stop-card__line-icon" aria-hidden="true">↗</span>
-                            </a>
-                          </li>
-                        ))}
-                      </ul>
-                    )}
-                  </article>
+                    </span>
+                  </a>
                 </li>
               ))}
             </ul>

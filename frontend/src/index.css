@@ -175,7 +175,6 @@ a:focus-visible {
   font-size: 1.3rem;
   font-weight: 600;
   color: var(--tda-blue-dark);
-  border-top: 4px solid var(--tda-green);
 }
 
 .stop-card__name::after {
@@ -188,51 +187,13 @@ a:focus-visible {
   transform: translateX(4px);
 }
 
-/* Odkaz na detail zastávky: obrázek a název. Linky jsou samostatné odkazy pod ním. */
-.stop-card__link {
-  position: relative;
+.stop-card__stripe {
   display: flex;
-  flex-direction: column;
+  flex: 0 0 4px;
+}
+
+.stop-card__stripe > span {
   flex: 1;
-  text-decoration: none;
-}
-
-/* Linky obsluhující zastávku: barva a označení z API, každá vede na /linky/{id} */
-.stop-card__lines {
-  list-style: none;
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  padding: 0 var(--space-4) var(--space-3);
-}
-
-/* Plný zaoblený obdélník: tučné označení linky a malá šipka ↗ */
-.stop-card__line {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  height: 30px;
-  padding: 0 10px;
-  border-radius: 6px;
-  font-size: 1rem;
-  font-weight: 700;
-  line-height: 1;
-  text-decoration: none;
-  transition: filter 0.15s ease;
-}
-
-.stop-card__line-icon {
-  font-size: 0.8rem;
-  font-weight: 700;
-}
-
-.stop-card__line:hover {
-  filter: brightness(0.92);
-}
-
-.stop-card__line:focus-visible {
-  outline: 3px solid var(--tda-blue-dark);
-  outline-offset: 2px;
 }
 
 /* Text jen pro čtečky obrazovky */
@@ -320,6 +281,29 @@ mark {
 
 .stop-detail .stop-image {
   border-radius: var(--radius);
+}
+
+.stop-detail__lines {
+  margin-bottom: var(--space-4);
+}
+
+.stop-detail__lines ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  list-style: none;
+}
+
+.stop-detail__lines a {
+  display: block;
+  border-radius: 50%;
+  text-decoration: none;
+}
+
+.stop-detail__lines a:hover,
+.stop-detail__lines a:focus-visible {
+  outline: 2px solid var(--tda-blue-dark);
+  outline-offset: 3px;
 }
 
 .features {

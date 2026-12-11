@@ -14,7 +14,14 @@ export default function LineDetailPage({ id }) {
   const [line, setLine] = useState(null);
   const [error, setError] = useState(null);
   // Which direction is shown: ?smer=<route id> in the URL, else the first route.
-  const [routeId] = useState(initialRouteId);
+  const [routeId, setRouteId] = useState(initialRouteId);
+
+  function selectDirection(id) {
+    setRouteId(id);
+    const url = new URL(window.location.href);
+    url.searchParams.set("smer", id);
+    window.history.replaceState(null, "", url);
+  }
   // Stop id -> other lines serving it, from GET /v1/stops/{id}/lines. Empty until loaded;
   // if it fails the diagram is shown without transfers.
   const [transfers, setTransfers] = useState({});
@@ -47,6 +54,7 @@ export default function LineDetailPage({ id }) {
   }, [line]);
 
   const route = pickRoute(line?.routes, routeId);
+  const stops = orderedStops(route);
 
   return (
     <Layout>
@@ -72,11 +80,30 @@ export default function LineDetailPage({ id }) {
             <p className="notice">Tato linka zatím nemá žádnou trasu.</p>
           ) : (
             <>
-              <h2 className="sr-only">Zastávky trasy</h2>
-              {orderedStops(route).length === 0 ? (
+              {line.routes.length > 1 ? (
+                <fieldset className="direction-switch">
+                  <legend>Směr jízdy</legend>
+                  {line.routes.map((option) => (
+                    <label className="direction-switch__option" key={option.id}>
+                      <input
+                        type="radio"
+                        name="smer"
+                        value={option.id}
+                        checked={option.id === route.id}
+                        onChange={() => selectDirection(option.id)}
+                      />
+                      <span>{option.direction}</span>
+                    </label>
+                  ))}
+                </fieldset>
+              ) : (
+                <p className="direction-single">Směr {route.direction}</p>
+              )}
+              <h2 className="sr-only">Zastávky ve směru {route.direction}</h2>
+              {stops.length === 0 ? (
                 <p className="notice">Tento směr zatím nemá žádné zastávky.</p>
               ) : (
-                <RouteDiagram line={line} stops={orderedStops(route)} transfers={transfers} />
+                <RouteDiagram key={route.id} line={line} stops={stops} transfers={transfers} />
               )}
             </>
           )}
