@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { getStops } from "../api";
+import { getNetwork } from "../api";
+import { liveNetwork } from "./liveNetwork";
 import Buildings from "./Buildings";
 import defaultMap from "./data/map.json";
 import LayerControl from "./LayerControl";
@@ -28,7 +29,7 @@ const LAYERS = [
  */
 export default function CampusMap({ mapData = defaultMap, stopsOverride }) {
   const map = mapData;
-  const lineRoutes = useMemo(() => buildLineRoutes(map), [map]);
+  const previewRoutes = useMemo(() => stopsOverride ? buildLineRoutes(map) : [], [map, stopsOverride]);
   const treesPath = map.trees.map(([x, y, r]) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`).join("");
   const { size } = map;
   const [visible, setVisible] = useState(() => Object.fromEntries(LAYERS.map((l) => [l.id, true])));
@@ -44,16 +45,17 @@ export default function CampusMap({ mapData = defaultMap, stopsOverride }) {
       setStops({ status: "ready", data: stopsOverride, error: "" });
       return;
     }
-    getStops()
-      .then((data) => {
-        const embeddedById = new Map((map.stops ?? []).map((stop) => [String(stop.id), stop]));
-        const enriched = data.map((stop) => ({ ...embeddedById.get(String(stop.id)), ...stop }));
-        setStops({ status: "ready", data: enriched, error: "" });
+    let cancelled = false;
+    getNetwork()
+      .then((network) => {
+        if (cancelled) return;
+        const { stops: data, routes } = liveNetwork(map, network);
+        setStops({ status: "ready", data, routes, error: "" });
       })
       .catch((e) => {
-        if (map.stops?.length) setStops({ status: "ready", data: map.stops, error: "" });
-        else setStops({ status: "error", data: [], error: e.message });
+        if (!cancelled) setStops({ status: "error", data: [], error: e.message });
       });
+    return () => { cancelled = true; };
   }, [map, stopsOverride]);
 
   useEffect(() => {
@@ -68,7 +70,7 @@ export default function CampusMap({ mapData = defaultMap, stopsOverride }) {
   const content = {
     roads: <Roads roads={map.roads} />,
     buildings: <Buildings buildings={map.buildings} />,
-    lines: <LinesLayer routes={lineRoutes} />,
+    lines: <LinesLayer routes={stops.routes ?? previewRoutes} />,
     stops: (
       <StopsLayer
         stops={stops.data}

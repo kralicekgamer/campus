@@ -1,4 +1,6 @@
+import hashlib
 import hmac
+import os
 
 from django.db.models import Prefetch
 from django.http import Http404
@@ -13,6 +15,7 @@ from rest_framework.permissions import BasePermission, SAFE_METHODS
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from .models import Line, Product, Route, RouteStop, Stop, Team
+from .network import delete_line, delete_stop
 from .serializers import (
     LineDetailSerializer,
     LineSerializer,
@@ -81,12 +84,36 @@ class TeamView(APIView):
         return Response(TeamSerializer(team).data, status=status.HTTP_200_OK)
 
 
-ADMIN_API_KEY = "Kyqc49jIM+5+D0Sed8ZQ671gxkd7W/bBTWjDtZ0Zrgk="
+# Keep the deployed competition key working until the environment overrides it.
+def valid_key(key, *, require_configured=False):
+    configured = os.getenv("ADMIN_API_KEY")
+    if configured is not None:
+        return bool(configured) and hmac.compare_digest(key.encode(), configured.encode())
+    if require_configured:
+        return False
+    return hmac.compare_digest(hashlib.sha256(key.encode()).hexdigest(), "2555aa62f10136b61d401e01a50c77aa55aa1790d7190fb24c5062c140c42833")
+
+
+class NetworkView(APIView):
+    def get(self, request):
+        stops = Stop.objects.order_by("id")
+        lines = Line.objects.order_by("id").prefetch_related(
+            Prefetch("routes__route_stops", queryset=RouteStop.objects.select_related("stop"))
+        )
+        return Response({
+            "stops": [
+                {**StopSerializer(s).data, "has_bench": s.has_bench, "has_display": s.has_display}
+                for s in stops
+            ],
+            "lines": LineDetailSerializer(lines, many=True).data,
+        })
 
 
 class StopAdminKeyPermission(BasePermission):
+    require_key = False
+
     def has_permission(self, request, view):
-        if request.method in SAFE_METHODS:
+        if request.method in SAFE_METHODS and not self.require_key:
             return True
 
         scheme, separator, key = request.headers.get(
@@ -95,13 +122,16 @@ class StopAdminKeyPermission(BasePermission):
         if (
             not separator
             or scheme.lower() != "bearer"
-            or not hmac.compare_digest(key, ADMIN_API_KEY)
+            or not valid_key(key, require_configured=self.require_key)
         ):
             raise AuthenticationFailed("Invalid or missing admin API key.")
         return True
 
 
 class StopViewSet(viewsets.ModelViewSet):
+    def perform_destroy(self, instance):
+        delete_stop(instance)
+
     queryset = Stop.objects.order_by("id")
     serializer_class = StopSerializer
     permission_classes = [StopAdminKeyPermission]
@@ -142,6 +172,9 @@ class StopViewSet(viewsets.ModelViewSet):
 
 class LineViewSet(viewsets.ModelViewSet):
     """/api/v1/lines from Lines.yaml: reads are public, writes need the admin bearer key."""
+
+    def perform_destroy(self, instance):
+        delete_line(instance)
 
     queryset = Line.objects.order_by("id")
     serializer_class = LineSerializer

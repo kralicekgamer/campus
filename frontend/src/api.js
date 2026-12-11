@@ -42,6 +42,12 @@ export async function deleteProduct(id) {
   return res.json();
 }
 
+export async function getNetwork() {
+  const res = await fetch(`${API_URL}/v1/network`);
+  if (!res.ok) throw new Error(`Nepodařilo se načíst síť (HTTP ${res.status}).`);
+  return res.json();
+}
+
 export async function getStops() {
   const res = await fetch(`${API_URL}/v1/stops`);
   if (!res.ok) {

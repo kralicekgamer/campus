@@ -17,7 +17,8 @@ Including another URLconf
 from django.db import OperationalError, connection
 from django.http import JsonResponse
 from django.urls import include, path
-from products.views import LineViewSet, StopViewSet, TeamView
+from products.views import LineViewSet, NetworkView, StopViewSet, TeamView
+from products.network_admin import AdminLines, AdminStops
 
 stop_list = StopViewSet.as_view({"get": "list", "post": "create"})
 stop_detail = StopViewSet.as_view({"get": "retrieve", "put": "update", "delete": "destroy"})
@@ -39,9 +40,19 @@ urlpatterns = [
     path("api/product", include("products.urls")),
     path("api/team", TeamView.as_view(), name="team"),
     path("api/v1/health", health),
+    path("api/v1/network", NetworkView.as_view()),
     path("api/v1/stops", stop_list),
     path("api/v1/stops/<str:pk>", stop_detail),
     path("api/v1/stops/<str:pk>/lines", stop_lines),
     path("api/v1/lines", line_list),
     path("api/v1/lines/<str:pk>", line_detail),
 ]
+
+for resource, view in (("lines", AdminLines), ("stops", AdminStops)):
+    prefix = f"api/v1/admin/{resource}"
+    urlpatterns += [
+        path(prefix, view.as_view({"get": "list", "post": "create"})),
+        path(prefix + "/<str:pk>", view.as_view({
+            "get": "retrieve", "patch": "partial_update", "delete": "destroy",
+        })),
+    ]

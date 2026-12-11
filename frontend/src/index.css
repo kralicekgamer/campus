@@ -175,6 +175,7 @@ a:focus-visible {
   font-size: 1.3rem;
   font-weight: 600;
   color: var(--tda-blue-dark);
+  border-top: 4px solid var(--tda-green);
 }
 
 .stop-card__name::after {
@@ -187,13 +188,51 @@ a:focus-visible {
   transform: translateX(4px);
 }
 
-.stop-card__stripe {
+/* Odkaz na detail zastávky: obrázek a název. Linky jsou samostatné odkazy pod ním. */
+.stop-card__link {
+  position: relative;
   display: flex;
-  flex: 0 0 4px;
+  flex-direction: column;
+  flex: 1;
+  text-decoration: none;
 }
 
-.stop-card__stripe > span {
-  flex: 1;
+/* Linky obsluhující zastávku: barva a označení z API, každá vede na /linky/{id} */
+.stop-card__lines {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 0 var(--space-4) var(--space-3);
+}
+
+/* Plný zaoblený obdélník: tučné označení linky a malá šipka ↗ */
+.stop-card__line {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  transition: filter 0.15s ease;
+}
+
+.stop-card__line-icon {
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.stop-card__line:hover {
+  filter: brightness(0.92);
+}
+
+.stop-card__line:focus-visible {
+  outline: 3px solid var(--tda-blue-dark);
+  outline-offset: 2px;
 }
 
 /* Text jen pro čtečky obrazovky */
@@ -753,36 +792,6 @@ a.line-card:focus-visible {
   font-weight: 300;
 }
 
-.network__chips {
-  display: none;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-bottom: var(--space-3);
-}
-
-.network__chips button {
-  min-width: 48px;
-  min-height: 48px;
-  padding: 0 var(--space-3);
-  border: 3px solid var(--line-color);
-  border-radius: 999px;
-  background: var(--tda-white);
-  color: var(--tda-blue-dark);
-  font: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.network__chips button[aria-pressed="true"] {
-  background: var(--line-color);
-  color: var(--chip-text);
-}
-
-.network__chips button:focus-visible {
-  outline: 3px solid var(--tda-green);
-  outline-offset: 3px;
-}
-
 .network__scroll {
   overflow-x: auto;
 }
@@ -790,8 +799,7 @@ a.line-card:focus-visible {
 .network-map {
   display: block;
   width: 100%;
-  min-width: 680px;
-  max-width: 1000px;
+
   height: auto;
   margin: 0 auto;
 }
@@ -833,8 +841,7 @@ a.line-card:focus-visible {
 }
 
 /* Trasa je odkaz na detail linky: široká neviditelná plocha pro klepnutí, zelený obrys při fokusu */
-.network-map__link,
-.network-map__precise {
+.network-map__link {
   cursor: pointer;
   outline: none;
 }
@@ -848,25 +855,28 @@ a.line-card:focus-visible {
   pointer-events: stroke;
 }
 
-.network-map__hit--precise {
-  stroke-width: 18;
-}
 
 .network-map__halo {
   fill: none;
-  stroke: var(--tda-green);
-  stroke-width: 24;
+  stroke: white;
+  stroke-width: 17;
   stroke-linecap: round;
   stroke-linejoin: round;
-  opacity: 0;
 }
 
 .network-map__link:focus-visible .network-map__halo {
-  opacity: 1;
+  stroke: var(--tda-blue-dark);
 }
 
 .network-map__stop {
-  pointer-events: none;
+  cursor: pointer;
+  outline: none;
+}
+
+.network-map__stop:hover .network-map__target,
+.network-map__stop:focus-visible .network-map__target {
+  stroke: var(--tda-blue-dark);
+  stroke-width: 2;
 }
 
 .network-map__stop circle,
@@ -875,8 +885,12 @@ a.line-card:focus-visible {
 }
 
 .network-map__stop text {
+  paint-order: stroke;
+  stroke: white;
+  stroke-width: 4px;
+  stroke-linejoin: round;
   font-family: "Dosis", sans-serif;
-  font-size: 17px;
+  font-size: 16px;
   font-weight: 600;
   fill: var(--tda-blue-dark);
 }
@@ -898,6 +912,22 @@ a.line-card:focus-visible {
   color: var(--tda-blue-dark);
 }
 
+.network__legend button {
+  background: transparent;
+  cursor: pointer;
+  border: 0;
+  color: inherit;
+  font: inherit;
+  padding: 8px;
+  border-radius: 8px;
+}
+
+.network__legend button:hover,
+.network__legend button[aria-pressed="true"] {
+  background: #e6f3ff;
+}
+
+.network__legend button,
 .network__legend span {
   display: inline-flex;
   align-items: center;
@@ -921,10 +951,8 @@ a.line-card:focus-visible {
   box-shadow: 0 0 0 3px var(--tda-white), 0 0 0 6px var(--tda-blue);
 }
 
-@media (min-width: 721px) {
-  .network__hint {
-    display: none;
-  }
+.network__hint {
+  color: var(--tda-blue-dark);
 }
 
 @media (max-width: 720px) {
@@ -932,9 +960,7 @@ a.line-card:focus-visible {
     padding: var(--space-3);
   }
 
-  .network__chips {
-    display: flex;
-  }
+
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,136 +1,84 @@
-import { useMemo } from "react";
-import { VIEW_BOX, buildSchema, labelPosition, lineHref } from "./networkSchema";
-import { textColorFor } from "./lineStyle";
+import { useEffect, useMemo, useState } from "react";
+import { buildSchema, lineHref } from "./networkSchema";
 
-// Schematic of the network below the line cards. Each coloured route is a link to the
-// same line detail as its card; hovering or focusing a route or card highlights it.
+function Station({ stop, activeId }) {
+  const active = stop.lines.some((l) => l.id === activeId);
+  const transfer = stop.isTransfer;
+  const radius = transfer ? 15 : 9;
+  const label = stop.label;
+  return (
+    <a
+      href={`/stops/${stop.id}`}
+      aria-label={`${stop.name}, linky ${stop.lines.map((l) => l.number).join(", ")}`}
+      className={`network-map__stop${transfer ? " is-transfer" : ""}${active ? " on-active" : ""}`}
+      transform={`translate(${stop.x} ${stop.y})`}
+    >
+      <circle r={radius + 5} fill="transparent" className="network-map__target" />
+      {label.leader && <line x2={label.x - stop.x} y2={label.y - stop.y} stroke="#839db4" strokeWidth="1.5" />}
+      <circle r={radius} fill={transfer ? "white" : stop.lines[0].color} />
+      {transfer && stop.lines.map((line, i) => (
+        <circle key={line.id} r="12" fill="none" stroke={line.color} strokeWidth="6"
+          pathLength={stop.lines.length} strokeDasharray={`1 ${stop.lines.length - 1}`}
+          transform={`rotate(${-90 + i * 360 / stop.lines.length})`} />
+      ))}
+      <text transform={`translate(${label.x - stop.x} ${label.y - stop.y})`} textAnchor="middle">
+        {label.lines.map((part, i) => <tspan key={i} x="0" y={5 + 19 * (i - (label.lines.length - 1) / 2)}>{part}</tspan>)}
+      </text>
+    </a>
+  );
+}
+
 export default function NetworkMap({ lineDetails, stops, activeId, pinnedId, onHover, onPin }) {
-  const schema = useMemo(() => buildSchema(lineDetails, stops), [lineDetails, stops]);
-  const colorOf = (line) => line.color;
-  const description = schema.routes
-    .map((r) => `Linka ${r.line.number} (${r.line.name}): ${r.stopNames.join(", ")}.`)
-    .join(" ");
-
-  if (schema.routes.length === 0) {
-    return <p className="notice">Pro schéma sítě zatím nejsou k dispozici trasy linek.</p>;
-  }
+  const [loaded, setLoaded] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    document.fonts.ready.then(() => { if (!cancelled) setLoaded(true); });
+    return () => { cancelled = true; };
+  }, []);
+  const schema = useMemo(() => {
+    if (!loaded) return buildSchema(lineDetails, stops);
+    const ctx = document.createElement("canvas").getContext("2d");
+    ctx.font = "800 16px Dosis, sans-serif";
+    return buildSchema(lineDetails, stops, (text) => ctx.measureText(text).width);
+  }, [lineDetails, stops, loaded]);
+  const lines = lineDetails.filter((l) => schema.routes.some((r) => r.line.id === l.id));
+  if (!lines.length) return <p className="notice">Pro schéma sítě zatím nejsou k dispozici trasy linek.</p>;
 
   return (
     <>
-      <div className="network__chips" role="group" aria-label="Zvýraznit linku na schématu">
-        {schema.routes.map(({ line }) => (
-          <button
-            key={line.id}
-            type="button"
-            aria-pressed={pinnedId === line.id}
-            aria-label={`Linka ${line.number}: ${line.name}`}
-            style={{ "--line-color": line.color, "--chip-text": textColorFor(line.color) }}
-            onClick={() => onPin(pinnedId === line.id ? null : line.id)}
-          >
-            {line.number}
-          </button>
-        ))}
-      </div>
-
       <div className="network__scroll">
         <svg
           className={activeId ? "network-map has-active" : "network-map"}
-          viewBox={`0 0 ${VIEW_BOX.width} ${VIEW_BOX.height}`}
-          role="group"
-          aria-labelledby="network-map-title"
-          aria-describedby="network-map-desc"
+          viewBox={`${schema.left} ${schema.top} ${schema.width} ${schema.height}`}
+          style={{ minWidth: schema.width * 0.86, maxWidth: schema.width * 1.1 }}
+          role="group" aria-labelledby="network-map-title" aria-describedby="network-map-desc"
         >
           <title id="network-map-title">Schéma sítě linek v kampusu</title>
-          <desc id="network-map-desc">{description}</desc>
-
-          {schema.routes.map(({ line, d }) => (
-            <a
-              key={line.id}
-              href={lineHref(line)}
-              className="network-map__link"
-              aria-label={`Linka ${line.number}: ${line.name}, detail linky`}
-              onMouseEnter={() => onHover(line.id)}
-              onMouseLeave={() => onHover(null)}
-              onFocus={() => onHover(line.id)}
-              onBlur={() => onHover(null)}
-            >
-              <path d={d} className="network-map__halo" />
-              <path
-                d={d}
-                className={activeId === line.id ? "network-map__route is-active" : "network-map__route"}
-                stroke={line.color}
-              />
-              <path d={d} className="network-map__hit" />
-            </a>
-          ))}
-
-          {/* Where routes meet, the wide tap areas overlap. A narrow copy of each route on top
-              makes a tap on the visible line itself always open that line. Keyboard and screen
-              readers use the links above, so these copies are hidden from them. */}
-          {schema.routes.map(({ line, d }) => (
-            <a
-              key={line.id}
-              href={lineHref(line)}
-              className="network-map__precise"
-              tabIndex={-1}
-              aria-hidden="true"
-              onMouseEnter={() => onHover(line.id)}
-              onMouseLeave={() => onHover(null)}
-            >
-              <path d={d} className="network-map__hit network-map__hit--precise" />
-            </a>
-          ))}
-
+          <desc id="network-map-desc">{schema.routes.map((r) =>
+            `Linka ${r.line.number}: ${r.stopNames.join(", ")}.`).join(" ")}</desc>
           {schema.routes.map(({ line, d, length }) => (
-            <path
-              key={line.id}
-              d={d}
-              className={activeId === line.id ? "network-map__trace is-active" : "network-map__trace"}
-              stroke={line.color}
-              strokeDasharray={length}
-              style={{ "--len": length }}
-              aria-hidden="true"
-            />
+            <a key={line.id} href={lineHref(line)} className="network-map__link"
+              aria-label={`Linka ${line.number}: ${line.name}, detail linky`}
+              onMouseEnter={() => onHover(line.id)} onMouseLeave={() => onHover(null)}
+              onFocus={() => onHover(line.id)} onBlur={() => onHover(null)}>
+              <path d={d} className="network-map__halo" />
+              <path d={d} stroke={line.color}
+                className={activeId === line.id ? "network-map__route is-active" : "network-map__route"} />
+              <path d={d} className="network-map__hit" />
+              <path d={d} stroke={line.color} strokeDasharray={length} style={{ "--len": length }}
+                className={activeId === line.id ? "network-map__trace is-active" : "network-map__trace"} />
+            </a>
           ))}
-
-          {schema.stops.map((stop) => {
-            const [lx, ly, anchor] = labelPosition(stop);
-            const onActive = activeId && stop.lines.some((l) => l.id === activeId);
-            const className = [
-              "network-map__stop",
-              stop.isTransfer && "is-transfer",
-              onActive && "on-active",
-            ].filter(Boolean).join(" ");
-            return (
-              <g key={stop.id} className={className} aria-hidden="true">
-                {stop.isTransfer ? (
-                  stop.lines.map((line, i) => (
-                    <circle
-                      key={line.id}
-                      cx={stop.x}
-                      cy={stop.y}
-                      r={17 - i * 6}
-                      fill={i === stop.lines.length - 1 ? "#fff" : colorOf(line)}
-                      stroke={colorOf(line)}
-                      strokeWidth={5}
-                    />
-                  ))
-                ) : (
-                  <circle cx={stop.x} cy={stop.y} r={10} fill={colorOf(stop.lines[0])} />
-                )}
-                <text x={lx} y={ly} textAnchor={anchor}>{stop.name}</text>
-              </g>
-            );
-          })}
+          {schema.stops.map((stop) => <Station key={stop.id} stop={stop} activeId={activeId} />)}
         </svg>
       </div>
-
-      <div className="network__legend">
-        {schema.routes.map(({ line }) => (
-          <span key={line.id}>
-            <i style={{ "--c": line.color }} />
-            {line.number} {line.name}
-          </span>
+      <div className="network__legend" role="group" aria-label="Zvýraznit linku na schématu">
+        {lines.map((line) => (
+          <button type="button" key={line.id} aria-pressed={pinnedId === line.id}
+            onMouseEnter={() => onHover(line.id)} onMouseLeave={() => onHover(null)}
+            onClick={() => onPin(pinnedId === line.id ? null : line.id)}>
+            <i style={{ "--c": line.color }} />{line.number} {line.name}
+          </button>
         ))}
         {schema.stops.some((s) => s.isTransfer) && (
           <span><i className="network__legend-transfer" />Přestupní stanice</span>

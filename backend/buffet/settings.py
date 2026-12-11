@@ -14,6 +14,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 import os
 
+load_dotenv(Path(__file__).resolve().parents[1] / ".env.local")
 load_dotenv("../.env")
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.

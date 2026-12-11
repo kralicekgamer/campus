@@ -17,6 +17,5 @@ else:
 "
 
 python manage.py migrate
-python manage.py seed_stops
-python manage.py seed_lines
+python manage.py initialize_network
 python manage.py runserver "0.0.0.0:${PORT}"

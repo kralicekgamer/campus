@@ -95,7 +95,9 @@ test("stejný seed vygeneruje totožnou mapu", () => {
     const regeneratedFile = join(tempDir, "map.json");
     const result = spawnSync(process.execPath, [fileURLToPath(new URL("./generate.mjs", import.meta.url)), String(map.seed), regeneratedFile], { encoding: "utf8" });
     assert.equal(result.status, 0, result.stderr);
-    assert.equal(readFileSync(regeneratedFile, "utf8"), readFileSync(new URL("./map.json", import.meta.url), "utf8"));
+    // Git may check the fixture out with CRLF on Windows. The generator always writes LF.
+    const fixture = readFileSync(new URL("./map.json", import.meta.url), "utf8");
+    assert.equal(readFileSync(regeneratedFile, "utf8"), fixture.replaceAll("\r\n", "\n"));
   } finally {
     rmSync(tempDir, { recursive: true, force: true });
   }

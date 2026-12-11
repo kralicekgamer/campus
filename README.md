@@ -2,6 +2,8 @@
 
 # Čeština
 
+[Správa linek, zastávek a mapy přes REST API](NETWORK_API.md)
+
 ## Začínáme
 
 Tato složka obsahuje tři části:

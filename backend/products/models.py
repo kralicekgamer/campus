@@ -29,6 +29,10 @@ class TeamMember(models.Model):
         return self.name
 
 
+class NetworkState(models.Model):
+    initialized = models.BooleanField(default=False)
+
+
 class Stop(models.Model):
     id = models.BigAutoField(primary_key=True)
     name = models.CharField(max_length=255)

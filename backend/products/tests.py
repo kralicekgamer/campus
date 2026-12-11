@@ -77,9 +77,10 @@ STOP_PAYLOAD = {
     "has_ticket_machine": False,
 }
 
-ADMIN_API_KEY = "Kyqc49jIM+5+D0Sed8ZQ671gxkd7W/bBTWjDtZ0Zrgk="
+ADMIN_API_KEY = "test-key"
 
 
+@patch.dict("os.environ", ADMIN_API_KEY=ADMIN_API_KEY)
 class StopApiTests(TestCase):
     def setUp(self):
         self.client = APIClient()
@@ -417,6 +418,7 @@ class RouteDatabaseConstraintTests(TestCase):
 LINE_PAYLOAD = {"number": "42", "name": "Campus Express", "type": "bus", "color": "#4F46E5"}
 
 
+@patch.dict("os.environ", ADMIN_API_KEY=ADMIN_API_KEY)
 class LineWriteApiTests(TestCase):
     """POST/PUT/DELETE /api/v1/lines from Lines.yaml (admin bearer key)."""
 

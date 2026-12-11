@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { getLine, getLines, getStops } from "./api";
+import { getNetwork } from "./api";
 import Layout from "./Layout";
 import LineBadge from "./LineBadge";
 import NetworkMap from "./NetworkMap";
@@ -7,30 +7,19 @@ import { typeLabel } from "./lineStyle";
 import { lineHref } from "./networkSchema";
 
 export default function LinesPage() {
-  const [lines, setLines] = useState(null);
-  const [error, setError] = useState("");
-  // Network schematic: line details (routes with stops) and stops (fallback positions).
   const [network, setNetwork] = useState(null);
-  const [networkError, setNetworkError] = useState("");
+  const lines = network?.lines ?? null;
+  const [error, setError] = useState("");
   const [hoveredId, setHoveredId] = useState(null);
   const [pinnedId, setPinnedId] = useState(null);
   const activeId = hoveredId ?? pinnedId;
 
   useEffect(() => {
     let cancelled = false;
-    getLines()
+    getNetwork()
       .then((data) => {
         if (cancelled) return;
-        setLines(data);
-        return Promise.all([
-          Promise.all(data.map((line) => getLine(line.id))),
-          // Stops are only a fallback for positions, so the map works without them.
-          getStops().catch(() => []),
-        ]).then(([details, stops]) => {
-          if (!cancelled) setNetwork({ details, stops });
-        }, (e) => {
-          if (!cancelled) setNetworkError(e.message);
-        });
+        setNetwork(data);
       })
       .catch((e) => {
         if (!cancelled) setError(e.message);
@@ -79,22 +68,16 @@ export default function LinesPage() {
           <section className="network" aria-labelledby="network-title">
             <div className="network__head">
               <h2 id="network-title">Schéma sítě</h2>
-              <p className="network__hint">Klepnutím na písmeno zvýrazníte trasu linky. Schéma lze posunout do strany.</p>
+              <p className="network__hint">V legendě zvýrazníte linku. Kliknutím na zastávku otevřete její detail.</p>
             </div>
-            {networkError ? (
-              <p className="notice notice--error" role="alert">{networkError}</p>
-            ) : network === null ? (
-              <p className="notice">Načítám schéma sítě…</p>
-            ) : (
-              <NetworkMap
-                lineDetails={network.details}
-                stops={network.stops}
-                activeId={activeId}
-                pinnedId={pinnedId}
-                onHover={setHoveredId}
-                onPin={setPinnedId}
-              />
-            )}
+            <NetworkMap
+              lineDetails={lines}
+              stops={network.stops}
+              activeId={activeId}
+              pinnedId={pinnedId}
+              onHover={setHoveredId}
+              onPin={setPinnedId}
+            />
           </section>
         </>
       )}
