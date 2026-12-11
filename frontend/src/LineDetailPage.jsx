@@ -4,7 +4,7 @@ import Layout from "./Layout";
 import LineBadge from "./LineBadge";
 import { typeLabel } from "./lineStyle";
 import RouteDiagram from "./RouteDiagram";
-import { nextRouteId, orderedStops, pickRoute, routeStopIds, transferLines } from "./lineRoutes";
+import { orderedStops, pickRoute, routeStopIds, transferLines } from "./lineRoutes";
 
 function initialRouteId() {
   return new URLSearchParams(window.location.search).get("smer");
@@ -13,7 +13,8 @@ function initialRouteId() {
 export default function LineDetailPage({ id }) {
   const [line, setLine] = useState(null);
   const [error, setError] = useState(null);
-  const [routeId, setRouteId] = useState(initialRouteId);
+  // Which direction is shown: ?smer=<route id> in the URL, else the first route.
+  const [routeId] = useState(initialRouteId);
   // Stop id -> other lines serving it, from GET /v1/stops/{id}/lines. Empty until loaded;
   // if it fails the diagram is shown without transfers.
   const [transfers, setTransfers] = useState({});
@@ -47,12 +48,6 @@ export default function LineDetailPage({ id }) {
 
   const route = pickRoute(line?.routes, routeId);
 
-  function selectRoute(nextId) {
-    setRouteId(nextId);
-    // Keep the chosen direction in the URL so "back" from a stop returns to it.
-    window.history.replaceState(null, "", `?smer=${nextId}`);
-  }
-
   return (
     <Layout>
       <a className="back-link" href="/linky">← Všechny linky</a>
@@ -81,13 +76,7 @@ export default function LineDetailPage({ id }) {
               {orderedStops(route).length === 0 ? (
                 <p className="notice">Tento směr zatím nemá žádné zastávky.</p>
               ) : (
-                <RouteDiagram
-                  line={line}
-                  direction={route.direction}
-                  stops={orderedStops(route)}
-                  transfers={transfers}
-                  onReverse={line.routes.length > 1 ? () => selectRoute(nextRouteId(line.routes, route.id)) : null}
-                />
+                <RouteDiagram line={line} stops={orderedStops(route)} transfers={transfers} />
               )}
             </>
           )}

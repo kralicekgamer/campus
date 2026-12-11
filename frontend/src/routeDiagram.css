@@ -1,48 +1,14 @@
 /* Diagram trasy na detailu linky: vodorovná čára v barvě linky, názvy zastávek šikmo nad
    zastávkami, přestupy jako krátká svislá odbočka pod zastávkou v barvě navazující linky. */
 
-/* Obal diagramu: proměnné rozměrů a místo pro tlačítko ↔ u pravého okraje */
+/* Obal diagramu: proměnné rozměrů */
 .route-diagram-wrap {
   --marker: 36px;
   --line: 12px;
   /* místo nad čárou pro šikmé názvy a vpravo pro název poslední zastávky */
   --label-room: 150px;
   --label-tail: 130px;
-  --reverse-size: 44px;
   position: relative;
-}
-
-/* Změna směru: malé kulaté tlačítko u pravého okraje, svisle na úrovni čáry */
-.route-diagram__reverse {
-  position: absolute;
-  top: calc(var(--label-room) + var(--marker) / 2 - var(--reverse-size) / 2);
-  right: 0;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  width: var(--reverse-size);
-  height: var(--reverse-size);
-  padding: 0;
-  border: 2px solid var(--tda-blue);
-  border-radius: 50%;
-  background: var(--tda-white);
-  color: var(--tda-blue-dark);
-  font: inherit;
-  font-size: 1.5rem;
-  font-weight: 700;
-  line-height: 1;
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
-}
-
-.route-diagram__reverse:hover {
-  background: var(--tda-blue);
-  color: var(--tda-white);
-}
-
-.route-diagram__reverse:focus-visible {
-  outline: 3px solid var(--tda-green);
-  outline-offset: 3px;
 }
 
 .route-diagram {
@@ -204,15 +170,6 @@
     --line: 10px;
   }
 
-  /* svisle: tlačítko vpravo nahoře, názvy zastávek pod ním nekončí */
-  .route-diagram__reverse {
-    top: 0;
-  }
-
-  .route-diagram-wrap.has-reverse .route-diagram {
-    padding-right: calc(var(--reverse-size) + var(--space-2));
-  }
-
   .route-diagram {
     grid-template-columns: 1fr;
     padding: var(--space-2) 0 0;
@@ -294,7 +251,6 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .route-diagram__reverse,
   .route-diagram__transfer-line {
     transition: none;
   }

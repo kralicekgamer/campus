@@ -4,16 +4,10 @@ import "./routeDiagram.css";
 // Route of one direction as a straight line in the line's colour. Stops go left to right in
 // travel order (the destination is always on the right) with their names diagonally above.
 // Below a transfer stop a short branch in the connecting line's colour leads to that line's
-// designation. With onReverse a small ↔ button at the right edge switches to the other
-// direction. On narrow screens the same list turns vertical (see routeDiagram.css).
-export default function RouteDiagram({ line, direction, stops, transfers, onReverse }) {
+// designation. On narrow screens the same list turns vertical (see routeDiagram.css).
+export default function RouteDiagram({ line, stops, transfers }) {
   return (
-    <div
-      className={onReverse ? "route-diagram-wrap has-reverse" : "route-diagram-wrap"}
-      style={{ "--line-color": line.color, "--stop-count": stops.length }}
-    >
-      {/* Announces the new direction after the ↔ button is used. */}
-      <p className="sr-only" aria-live="polite">Směr {direction}</p>
+    <div className="route-diagram-wrap" style={{ "--line-color": line.color, "--stop-count": stops.length }}>
       <ol className="route-diagram">
         {stops.map((stop) => {
           const others = transfers[stop.id] ?? [];
@@ -50,17 +44,6 @@ export default function RouteDiagram({ line, direction, stops, transfers, onReve
           );
         })}
       </ol>
-      {onReverse && (
-        <button
-          type="button"
-          className="route-diagram__reverse"
-          aria-label="Změnit směr"
-          title="Změnit směr"
-          onClick={onReverse}
-        >
-          <span aria-hidden="true">↔</span>
-        </button>
-      )}
     </div>
   );
 }
