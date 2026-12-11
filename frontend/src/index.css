@@ -188,6 +188,46 @@ a:focus-visible {
   transform: translateX(4px);
 }
 
+/* Odkaz na detail zastávky: obrázek a název. Linky jsou samostatné odkazy pod ním. */
+.stop-card__link {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  text-decoration: none;
+}
+
+/* Linky obsluhující zastávku: barva a označení z API, každá vede na /linky/{id} */
+.stop-card__lines {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 0 var(--space-4) var(--space-3);
+}
+
+.stop-card__line {
+  display: grid;
+  place-items: center;
+  min-width: 32px;
+  height: 32px;
+  padding: 0 var(--space-2);
+  border-radius: 999px;
+  font-size: 1rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: transform 0.15s ease;
+}
+
+.stop-card__line:hover {
+  transform: scale(1.1);
+}
+
+.stop-card__line:focus-visible {
+  outline: 3px solid var(--tda-blue-dark);
+  outline-offset: 2px;
+}
+
 /* Text jen pro čtečky obrazovky */
 .sr-only {
   position: absolute;
