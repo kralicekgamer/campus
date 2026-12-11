@@ -78,10 +78,10 @@ export default function LineDetailPage({ id }) {
           ) : (
             <>
               {line.routes.length > 1 ? (
-                <fieldset className="direction-switch">
-                  <legend>Směr jízdy</legend>
+                <fieldset className="route-direction">
+                  <legend className="sr-only">Směr jízdy</legend>
                   {line.routes.map((r) => (
-                    <label key={r.id} className="direction-switch__option">
+                    <label key={r.id} className="route-direction__option">
                       <input
                         type="radio"
                         name="direction"
@@ -94,10 +94,10 @@ export default function LineDetailPage({ id }) {
                   ))}
                 </fieldset>
               ) : (
-                <div className="direction-switch">
-                  <p className="direction-switch__label">Směr jízdy</p>
-                  <p className="direction-single">{route.direction}</p>
-                </div>
+                <p className="route-direction">
+                  <span className="sr-only">Směr jízdy: </span>
+                  <span className="route-direction__single">{route.direction}</span>
+                </p>
               )}
 
               <h2 className="sr-only">Zastávky ve směru {route.direction}</h2>
