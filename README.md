@@ -43,7 +43,7 @@ Kód je v `frontend/src/`:
 
 Spuštění mimo Docker: `cd frontend && npm install && npm run dev -- --port 3000`. Backend volá na `http://localhost:3001/api` (nastaveno v `.env` jako `VITE_API_URL`).
 
-Výchozí mapa používá seed `3359081467` a generuje se příkazem `npm run map:generate` ve `frontend/`; tři porovnávací mapy se vytvoří příkazem `npm run map:previews`. Galerie a generátor seedů na `/mapa/nahledy` jsou dostupné jen lokálně ve vývojovém režimu, nejsou součástí veřejného webu.
+Výchozí mapa používá seed `20261210` a generuje se příkazem `npm run map:generate` ve `frontend/`. Všechny tři mapy v galerii se vytvoří příkazem `npm run map:previews`. Galerie a generátor seedů na `/mapa/nahledy` jsou dostupné jen lokálně ve vývojovém režimu.
 
 ## Backend: Python Django
 
@@ -107,7 +107,7 @@ Code lives in `frontend/src/`:
 
 To run it outside Docker: `cd frontend && npm install && npm run dev -- --port 3000`. It calls the backend at `http://localhost:3001/api` by default (set in `.env` as `VITE_API_URL`).
 
-The default map uses seed `3359081467`. Generate it with `npm run map:generate` from `frontend/`, or create the three seed previews with `npm run map:previews`. The gallery and seed generator at `/mapa/nahledy` are available only in local development and are excluded from the public website.
+The default map uses seed `20261210`. Generate it with `npm run map:generate` from `frontend/`, or generate all three gallery maps with `npm run map:previews`. The gallery and seed generator at `/mapa/nahledy` are available only in local development.
 
 ## Backend: Python Django
 

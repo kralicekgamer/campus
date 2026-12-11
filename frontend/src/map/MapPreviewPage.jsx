@@ -2,7 +2,7 @@ import { useState } from "react";
 import { SiteHeader } from "../Layout";
 import CampusMap from "./CampusMap";
 import mapA from "./data/map.json";
-import mapB from "./data/map-seed-20261210.json";
+import mapB from "./data/map-seed-3359081467.json";
 import mapC from "./data/map-seed-20261211.json";
 import { PREVIEW_SEEDS } from "./data/seeds";
 

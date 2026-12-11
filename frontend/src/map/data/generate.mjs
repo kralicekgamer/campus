@@ -1,5 +1,5 @@
-// Nepravidelná síť městských ulic; každá zastávka je samostatný bod, od kterého vyroste místní ulice.
-// Linky MHD neovlivňují vedení ulic. Výstup: node src/map/data/generate.mjs [seed] [soubor].
+// Nepravidelná síť městských ulic vyrůstá kolem tras MHD.
+// Výstup: node src/map/data/generate.mjs [seed] [soubor].
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -23,6 +23,7 @@ function rand() {
 }
 const between = (a, b) => a + rand() * (b - a);
 const r2 = (v) => Math.round(v * 100) / 100;
+const r4 = (v) => Math.round(v * 10000) / 10000;
 
 const sub = (p, q) => [p[0] - q[0], p[1] - q[1]];
 const add = (p, q) => [p[0] + q[0], p[1] + q[1]];
@@ -30,10 +31,12 @@ const mul = (p, k) => [p[0] * k, p[1] * k];
 const dot = (p, q) => p[0] * q[0] + p[1] * q[1];
 const len = (p) => Math.hypot(p[0], p[1]);
 const dist = (p, q) => len(sub(p, q));
+const samePoint = (p, q) => dist(p, q) < 1e-8;
 
 function pointSegmentDistance(p, a, b) {
   const ab = sub(b, a);
-  const t = Math.max(0, Math.min(1, dot(sub(p, a), ab) / dot(ab, ab)));
+  const lengthSquared = dot(ab, ab);
+  const t = lengthSquared === 0 ? 0 : Math.max(0, Math.min(1, dot(sub(p, a), ab) / lengthSquared));
   return dist(p, add(a, mul(ab, t)));
 }
 const segmentsCross = (a, b, c, d) => {
@@ -43,8 +46,9 @@ const segmentsCross = (a, b, c, d) => {
 const segmentDistance = (a, b, c, d) =>
   segmentsCross(a, b, c, d) ? 0 : Math.min(pointSegmentDistance(a, c, d), pointSegmentDistance(b, c, d), pointSegmentDistance(c, a, b), pointSegmentDistance(d, a, b));
 
-// --- zastávky: poloha se nemění; samostatné místní ulice se jim přizpůsobí až po růstu sítě ---
+// --- pevné souřadnice zastávek ze zadání ---
 const csv = readFileSync(new URL("../../../../backend/products/data/stops.csv", import.meta.url), "utf8").trim().split(/\r?\n/);
+const lineCatalog = JSON.parse(readFileSync(new URL("../../../../backend/products/data/lines.json", import.meta.url), "utf8")).lines;
 const head = csv[0].split(",");
 const stops = csv.slice(1).map((line) => Object.fromEntries(line.split(",").map((v, i) => [head[i], v])));
 const xs = stops.map((s) => +s.x);
@@ -56,7 +60,7 @@ const stopTransform = {
     y: r2(SIZE / 2 - ((Math.min(...ys) + Math.max(...ys)) / 2) * STOP_SCALE),
   },
 };
-const stopPos = (s) => [+s.x * STOP_SCALE + stopTransform.offset.x, +s.y * STOP_SCALE + stopTransform.offset.y];
+const stopPos = (s) => [r4(+s.x * STOP_SCALE + stopTransform.offset.x), r4(+s.y * STOP_SCALE + stopTransform.offset.y)];
 
 // Hlavní síť: dvě nezávisle natočené rodiny ulic s proměnlivými rozestupy a mírným zakřivením.
 // Její úhly, vedení ani křižovatky nepoužívají souřadnice zastávek.
@@ -205,10 +209,14 @@ function densityAt(p) {
   return Math.max(...fieldCenters.map(({ p: c, radius }) => Math.exp(-((p[0] - c[0]) ** 2 + (p[1] - c[1]) ** 2) / (2 * radius * radius))));
 }
 
-const roads = [];
+const removeDuplicatePoints = (points) => points.filter((p, i) => i === 0 || !samePoint(p, points[i - 1]));
+const clampToMap = (value) => Math.max(0, Math.min(SIZE, value));
 const pushRoad = (points) => {
   for (const piece of clipPolyline(points)) {
-    const clean = piece.map((p) => p.map(r2)).filter((p, i, a) => i === 0 || dist(p, a[i - 1]) > 1e-6);
+    const clean = removeDuplicatePoints(piece.map((p, i) => {
+      const end = i === 0 || i === piece.length - 1;
+      return p.map((value) => clampToMap(end ? value : r2(value)));
+    }));
     if (clean.length > 1) roads.push({ type: "street", points: clean });
   }
 };
@@ -244,7 +252,90 @@ function intersection(a, b, c, d) {
   const u = (ca[0] * r[1] - ca[1] * r[0]) / denominator;
   return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? add(a, mul(r, t)) : null;
 }
-const allSegments = () => roads.flatMap((road) => road.points.slice(1).map((b, i) => [road.points[i], b]));
+const polylineSegments = (points) => points.slice(1).map((b, i) => [points[i], b]);
+
+// Trasy začínají přímými úseky v pořadí zastávek z katalogu. Každý přijatý
+// oblouk se kontroluje proti celé síti včetně úseků, které se budou tvarovat později.
+const stopsByName = new Map(stops.map((stop) => [stop.name, stop]));
+const lineSections = lineCatalog.map((line) => {
+  const lineStops = line.stops.map((name) => {
+    const stop = stopsByName.get(name);
+    if (!stop) throw new Error(`Linka ${line.number}: neznámá zastávka ${name}.`);
+    return stop;
+  });
+  const { number, name, type, color } = line;
+  return {
+    number, name, type, color,
+    stops: lineStops.map((stop) => +stop.id),
+    sections: lineStops.slice(1).map((to, i) => {
+      const from = lineStops[i];
+      return { from, to, line: number, points: [stopPos(from), stopPos(to)] };
+    }),
+  };
+});
+const transitSections = lineSections.flatMap((line) => line.sections);
+
+function conflictsWithTransit(section, points) {
+  const segments = polylineSegments(points);
+  return transitSections.some((other) => {
+    if (other === section) return false;
+    const sharedStops = [section.from, section.to]
+      .filter((stop) => (stop === other.from || stop === other.to) && (section.line === other.line || stop.is_transfer === "true"))
+      .map(stopPos);
+    return polylineSegments(other.points).some(([c, d]) => segments.some(([a, b]) => {
+      if (segmentsCross(a, b, c, d)) return true;
+      if ((samePoint(a, c) && samePoint(b, d)) || (samePoint(a, d) && samePoint(b, c))) return true;
+      // U kolineárních úseků odhalí překryv koncový bod uvnitř druhého úseku.
+      return [[a, c, d], [b, c, d], [c, a, b], [d, a, b]].some(([p, start, end]) => {
+        if ((samePoint(p, start) || samePoint(p, end)) && sharedStops.some((stop) => samePoint(p, stop))) return false;
+        return pointSegmentDistance(p, start, end) < 1e-8;
+      });
+    }));
+  });
+}
+
+for (const section of transitSections) {
+  const [a, b] = section.points;
+  if (samePoint(a, b) || conflictsWithTransit(section, section.points)) {
+    throw new Error(`Kolize v základní trase linky ${section.line} mezi ${section.from.name} a ${section.to.name}.`);
+  }
+}
+function bendSection(section) {
+  const [a, b] = section.points;
+  const delta = sub(b, a);
+  const length = len(delta);
+  const normal = [-delta[1] / length, delta[0] / length];
+  const steps = Math.max(4, Math.ceil(length / 0.8));
+  const amplitude = between(0.25, 1) * Math.min(0.45, length * 0.12) * (rand() < 0.5 ? -1 : 1);
+  for (const scale of [1, 0.5, 0.25, 0.125]) {
+    const points = [a];
+    for (let i = 1; i < steps; i++) {
+      const t = i / steps;
+      const offset = amplitude * scale * Math.sin(Math.PI * t) ** 2;
+      points.push(add(add(a, mul(delta, t)), mul(normal, offset)).map(r4));
+    }
+    points.push(b);
+    if (points.every(([x, y]) => x >= 0 && x <= SIZE && y >= 0 && y <= SIZE) && !conflictsWithTransit(section, points)) {
+      section.points = points;
+      break;
+    }
+  }
+}
+
+// Mezi oblouky necháme jeden až dva přímé úseky.
+for (const { sections } of lineSections) {
+  for (let i = rand() < 0.5 ? 1 : 2; i < sections.length; i += rand() < 0.5 ? 2 : 3) {
+    bendSection(sections[i]);
+  }
+}
+
+const lines = lineSections.map(({ sections, ...line }) => ({
+  ...line,
+  points: sections.flatMap(({ points }, i) => i === 0 ? points : points.slice(1)),
+}));
+const roads = lines.map(({ points }) => ({ type: "street", points }));
+const transitRoadCount = roads.length;
+const transitSegments = roads.flatMap(({ points }) => polylineSegments(points));
 
 // Min-heap: menší priorita znamená dřívější růst; každá přijatá trasa přidá kolmou větev.
 const queue = [];
@@ -302,17 +393,18 @@ function traceDirection(start, family, initialDirection, existing, step = 1.35) 
       break;
     }
     let connect = null;
-    if (i > 2) {
+    for (const [a, b] of i > 2 ? existing : transitSegments) {
+      const crossing = intersection(p, next, a, b);
+      if (crossing && (!connect || dist(p, crossing) < dist(p, connect))) connect = crossing;
+    }
+    if (!connect && i > 2) {
+      let nearest = 0.62;
       for (const [a, b] of existing) {
-        const crossing = intersection(p, next, a, b);
-        if (crossing) {
-          connect = crossing;
-          break;
-        }
         const near = pointOnSegment(next, a, b);
-        if (dist(next, near) < 0.62) {
+        const distance = dist(next, near);
+        if (distance < nearest) {
           connect = near;
-          break;
+          nearest = distance;
         }
       }
       if (!connect && points.length > 8) {
@@ -325,7 +417,7 @@ function traceDirection(start, family, initialDirection, existing, step = 1.35) 
       }
     }
     if (connect) {
-      if (dist(points.at(-1), connect) > 0.2) points.push(connect);
+      if (!samePoint(p, connect)) points.push(connect);
       break;
     }
     points.push(next);
@@ -335,6 +427,27 @@ function traceDirection(start, family, initialDirection, existing, step = 1.35) 
   return points;
 }
 
+function enqueueBranches(path, depth, roadFamily) {
+  let travelled = 0, nextBranch = between(6, 9);
+  for (const [a, b] of polylineSegments(path)) {
+    travelled += dist(a, b);
+    if (travelled < nextBranch) continue;
+    const center = mul(add(a, b), 0.5);
+    const tangent = sub(b, a);
+    const family = roadFamily === undefined
+      ? Number(Math.abs(dot(tangent, directionAt(center, 1))) < Math.abs(dot(tangent, directionAt(center, 0))))
+      : 1 - roadFamily;
+    const across = directionAt(center, family);
+    const side = rand() < 0.5 ? -1 : 1;
+    const branch = add(center, mul(across, side * between(2.5, 4.2)));
+    if (branch[0] > 1 && branch[0] < SIZE - 1 && branch[1] > 1 && branch[1] < SIZE - 1) {
+      enqueue({ p: branch, family, priority: 1 - densityAt(branch) + depth * 0.025 + between(0, 0.16), depth: depth + 1 });
+    }
+    nextBranch += between(6, 9);
+  }
+}
+
+for (const line of lines) enqueueBranches(line.points, 0);
 for (let i = 0; i < 10; i++) {
   const p = [between(5, SIZE - 5), between(5, SIZE - 5)];
   enqueue({ p, family: rand() < 0.5 ? 0 : 1, priority: 1 - densityAt(p) + between(0, 0.12), depth: 0 });
@@ -345,7 +458,7 @@ while (queue.length && processed < 220 && accepted < 80) {
   processed++;
   if (roads.some((road) => road.points.slice(1).some((b, i) => pointSegmentDistance(candidate.p, road.points[i], b) < 2.8))) continue;
   const axis = directionAt(candidate.p, candidate.family);
-  const existing = allSegments();
+  const existing = roads.flatMap(({ points }) => polylineSegments(points));
   const backward = traceDirection(candidate.p, candidate.family, mul(axis, -1), existing).reverse();
   const forward = traceDirection(candidate.p, candidate.family, axis, existing);
   const path = [...backward.slice(0, -1), ...forward];
@@ -353,53 +466,7 @@ while (queue.length && processed < 220 && accepted < 80) {
   if (length < 7) continue;
   pushRoad(path);
   accepted++;
-
-  let travelled = 0, nextBranch = between(6, 9);
-  for (let k = 1; k < path.length; k++) {
-    travelled += dist(path[k - 1], path[k]);
-    if (travelled < nextBranch) continue;
-    const center = mul(add(path[k - 1], path[k]), 0.5);
-    const across = directionAt(center, 1 - candidate.family);
-    const side = rand() < 0.5 ? -1 : 1;
-    const branch = add(center, mul(across, side * between(2.5, 4.2)));
-    if (branch[0] > 1 && branch[0] < SIZE - 1 && branch[1] > 1 && branch[1] < SIZE - 1) {
-      enqueue({ p: branch, family: 1 - candidate.family, priority: 1 - densityAt(branch) + candidate.depth * 0.025 + between(0, 0.16), depth: candidate.depth + 1 });
-    }
-    nextBranch += between(6, 9);
-  }
-}
-
-// Ulice se kvůli zastávkám nepřidávají. Nejbližší existující uliční úsek se lokálně
-// plynule vychýlí přes bod zastávky; tím se nevytvářejí souběžné ani duplicitní trasy.
-for (const stop of stops) {
-  const target = stopPos(stop);
-  let best = null;
-  for (let roadIndex = 0; roadIndex < roads.length; roadIndex++) {
-    const points = roads[roadIndex].points;
-    for (let i = 0; i < points.length - 1; i++) {
-      const a = points[i], b = points[i + 1];
-      const q = pointOnSegment(target, a, b);
-      const distance = dist(target, q);
-      if (!best || distance < best.distance) best = { roadIndex, segmentIndex: i, point: q, distance };
-    }
-  }
-  if (!best) continue;
-
-  const road = roads[best.roadIndex];
-  const points = road.points;
-  const index = best.segmentIndex;
-  const expanded = [...points.slice(0, index + 1), best.point, ...points.slice(index + 1)];
-  const centerIndex = index + 1;
-  const along = [0];
-  for (let i = 1; i < expanded.length; i++) along.push(along[i - 1] + dist(expanded[i - 1], expanded[i]));
-  const center = along[centerIndex];
-  const radius = 5.5;
-  const offset = sub(target, best.point);
-  road.points = expanded.map((point, i) => {
-    const t = Math.abs(along[i] - center) / radius;
-    const weight = t >= 1 ? 0 : 1 - 3 * t * t + 2 * t * t * t;
-    return add(point, mul(offset, weight)).map(r2);
-  });
+  enqueueBranches(path, candidate.depth, candidate.family);
 }
 
 // Vnitřní konce ulic se napojí na nejbližší jinou ulici. Konce na okraji mapy
@@ -424,20 +491,46 @@ function joinOpenEnd(road, atStart) {
   const end = atStart ? road.points[0] : road.points.at(-1);
   if (isMapEdge(end)) return;
   const connection = nearestOtherRoadPoint(end, road);
-  if (!connection || connection.distance < 0.03) return;
+  if (!connection || samePoint(end, connection.point)) return;
+  if (connection.distance < 0.03) {
+    road.points[atStart ? 0 : road.points.length - 1] = connection.point;
+    return;
+  }
 
   const midpoint = mul(add(end, connection.point), 0.5);
   if (atStart) {
-    const connector = smoothPolyline([connection.point, midpoint, end, road.points[1]], 6).map((p) => p.map(r2));
+    const connector = smoothPolyline([connection.point, midpoint, end, road.points[1]], 6).map((p) => p.map(clampToMap));
     road.points = [...connector.slice(0, -1), ...road.points.slice(1)];
   } else {
-    const connector = smoothPolyline([road.points.at(-2), end, midpoint, connection.point], 6).map((p) => p.map(r2));
+    const connector = smoothPolyline([road.points.at(-2), end, midpoint, connection.point], 6).map((p) => p.map(clampToMap));
     road.points = [...road.points.slice(0, -2), ...connector.slice(1)];
   }
 }
-for (const road of roads) {
+for (const road of roads.slice(transitRoadCount)) {
   joinOpenEnd(road, true);
   joinOpenEnd(road, false);
+  road.points = removeDuplicatePoints(road.points);
+}
+
+// Za konečnou zastávkou pokračuje silnice ve směru příjezdu k první křižovatce nebo okraji mapy.
+function continuationEnd(stop, adjacent) {
+  const heading = sub(stop, adjacent);
+  const outside = add(stop, mul(heading, Math.SQRT2 * SIZE / len(heading)));
+  const edge = clipPolyline([stop, outside])[0].at(-1).map(clampToMap);
+  let end = edge;
+  for (const { points } of roads) {
+    for (const [a, b] of polylineSegments(points)) {
+      const crossing = intersection(stop, edge, a, b);
+      if (crossing && !samePoint(stop, crossing) && dist(stop, crossing) < dist(stop, end)) end = crossing;
+    }
+  }
+  return end;
+}
+for (const road of roads.slice(0, transitRoadCount)) {
+  const { points } = road;
+  const start = continuationEnd(points[0], points[1]);
+  const end = continuationEnd(points.at(-1), points.at(-2));
+  road.points = [start, ...points, end];
 }
 
 // Domy a parky se umisťují podél skutečných ulic. Každý pozemek přebírá místní
@@ -590,7 +683,7 @@ const home = {
 };
 
 const out = {
-  _popis: `Vygenerováno skriptem generate.mjs (seed ${SEED}) – needitovat ručně. Nejbližší ulice se lokálně ohne přes každou zastávku; linky neovlivňují síť.`,
+  _popis: `Vygenerováno skriptem generate.mjs (seed ${SEED}) – needitovat ručně. Uliční síť vyrůstá kolem tras MHD.`,
   seed: SEED,
   size: SIZE,
   stops: stops.map((s) => ({
@@ -606,6 +699,7 @@ const out = {
     has_ticket_machine: s.has_ticket_machine === "true",
     has_display: s.has_display === "true",
   })),
+  lines,
   stopTransform,
   home,
   trees: trees.map((t) => t.map(r2)),
@@ -623,5 +717,5 @@ const outputFile = process.argv[3]
   : fileURLToPath(new URL("./map.json", import.meta.url));
 writeFileSync(outputFile, json);
 console.log(
-  `${outputFile}: seed ${SEED}, ${roads.length} ulic, ${out.buildings.length} budov, ${out.parks.length} parků, ${trees.length} stromů; ${stops.length} zastávek na upravené uliční síti; náhledy ${PREVIEW_SEEDS.join(", ")}`,
+  `${outputFile}: seed ${SEED}, ${roads.length} ulic, ${out.buildings.length} budov, ${out.parks.length} parků, ${trees.length} stromů; ${stops.length} zastávek na trasách MHD; náhledy ${PREVIEW_SEEDS.join(", ")}`,
 );

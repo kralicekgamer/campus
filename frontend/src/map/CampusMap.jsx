@@ -1,10 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { getStops } from "../api";
 import Buildings from "./Buildings";
 import defaultMap from "./data/map.json";
 import LayerControl from "./LayerControl";
+import LinesLayer from "./LinesLayer";
 import MapCanvas from "./MapCanvas";
 import Roads from "./Roads";
+import { buildLineRoutes } from "./roadRouting";
 import StopsLayer from "./StopsLayer";
 import "./map.css";
 
@@ -13,7 +15,7 @@ import "./map.css";
 const LAYERS = [
   { id: "roads", label: "Silnice" },
   { id: "buildings", label: "Budovy" },
-  { id: "lines", label: "Linky", mock: true },
+  { id: "lines", label: "Linky" },
   { id: "stops", label: "Zastávky" },
   { id: "vehicles", label: "Vozidla", mock: true },
 ];
@@ -26,6 +28,7 @@ const LAYERS = [
  */
 export default function CampusMap({ mapData = defaultMap, stopsOverride }) {
   const map = mapData;
+  const lineRoutes = useMemo(() => buildLineRoutes(map), [map]);
   const treesPath = map.trees.map(([x, y, r]) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`).join("");
   const { size } = map;
   const [visible, setVisible] = useState(() => Object.fromEntries(LAYERS.map((l) => [l.id, true])));
@@ -65,6 +68,7 @@ export default function CampusMap({ mapData = defaultMap, stopsOverride }) {
   const content = {
     roads: <Roads roads={map.roads} />,
     buildings: <Buildings buildings={map.buildings} />,
+    lines: <LinesLayer routes={lineRoutes} />,
     stops: (
       <StopsLayer
         stops={stops.data}

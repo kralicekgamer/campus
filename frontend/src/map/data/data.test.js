@@ -6,9 +6,10 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { PREVIEW_SEEDS } from "./seeds.js";
 
 const map = JSON.parse(readFileSync(new URL("./map.json", import.meta.url), "utf8"));
-const previewMaps = [20261210, 20261211].map((seed) =>
+const previewMaps = PREVIEW_SEEDS.slice(1).map((seed) =>
   JSON.parse(readFileSync(new URL(`./map-seed-${seed}.json`, import.meta.url), "utf8")),
 );
 const ROAD_WIDTH = 0.4; // stejná šířka jako generátor a map.css

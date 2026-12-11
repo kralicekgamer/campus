@@ -8,7 +8,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "map:generate": "node src/map/data/generate.mjs",
-    "map:previews": "node src/map/data/generate.mjs 3359081467 && node src/map/data/generate.mjs 20261210 src/map/data/map-seed-20261210.json && node src/map/data/generate.mjs 20261211 src/map/data/map-seed-20261211.json",
+    "map:previews": "node src/map/data/generate.mjs && node src/map/data/generate.mjs 3359081467 src/map/data/map-seed-3359081467.json && node src/map/data/generate.mjs 20261211 src/map/data/map-seed-20261211.json",
     "test": "node --test src/*.test.js src/map/*.test.js src/map/data/*.test.js"
   },
   "dependencies": {

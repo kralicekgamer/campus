@@ -52,6 +52,16 @@
   stroke-width: 0.4;
 }
 
+/* Linky běží středem uliční sítě; zastávky zůstávají vykreslené nad nimi. */
+.map-line {
+  fill: none;
+  stroke-width: 0.18;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.9;
+  pointer-events: none;
+}
+
 .map-building {
   fill: #dde1e5;
   stroke: #c3c9cf;
