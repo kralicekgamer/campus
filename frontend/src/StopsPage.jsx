@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { getStops } from "./api";
+import { getStopLines, getStops } from "./api";
 import Layout from "./Layout";
+import { textColorFor } from "./lineStyle";
 import StopImage from "./StopImage";
 import { highlightParts, searchStops } from "./search";
 
@@ -12,10 +13,29 @@ export default function StopsPage() {
   const [stops, setStops] = useState(null);
   const [error, setError] = useState("");
   const [query, setQuery] = useState(initialQuery);
+  // Stop id -> lines serving it, from GET /v1/stops/{id}/lines. A stop whose lines fail to load
+  // simply shows no badges; the card and its link to the stop detail still work.
+  const [linesByStop, setLinesByStop] = useState({});
 
   useEffect(() => {
     getStops().then(setStops).catch((e) => setError(e.message));
   }, []);
+
+  useEffect(() => {
+    if (!stops) return undefined;
+    let cancelled = false;
+    Promise.all(stops.map((stop) => getStopLines(stop.id).catch(() => []))).then((results) => {
+      if (cancelled) return;
+      const byStop = {};
+      stops.forEach((stop, i) => {
+        byStop[stop.id] = results[i];
+      });
+      setLinesByStop(byStop);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [stops]);
 
   useEffect(() => {
     // Keep the query in the URL so it survives "back" from the detail page and can be shared.
@@ -59,17 +79,36 @@ export default function StopsPage() {
             <ul className="stop-grid">
               {results.map((stop) => (
                 <li key={stop.id}>
-                  <a className="stop-card" href={`/stops/${stop.id}`}>
-                    <StopImage stop={stop} />
-                    {stop.is_on_request && <span className="badge">Na znamení</span>}
-                    <span className="stop-card__name">
-                      <span>
-                        {highlightParts(stop.name, query).map((part, i) =>
-                          part.match ? <mark key={i}>{part.text}</mark> : part.text,
-                        )}
+                  {/* The card holds two sibling links: the stop detail and the line badges. */}
+                  <article className="stop-card">
+                    <a className="stop-card__link" href={`/stops/${stop.id}`}>
+                      <StopImage stop={stop} />
+                      {stop.is_on_request && <span className="badge">Na znamení</span>}
+                      <span className="stop-card__name">
+                        <span>
+                          {highlightParts(stop.name, query).map((part, i) =>
+                            part.match ? <mark key={i}>{part.text}</mark> : part.text,
+                          )}
+                        </span>
                       </span>
-                    </span>
-                  </a>
+                    </a>
+                    {linesByStop[stop.id]?.length > 0 && (
+                      <ul className="stop-card__lines" aria-label={`Linky na zastávce ${stop.name}`}>
+                        {linesByStop[stop.id].map((line) => (
+                          <li key={line.id}>
+                            <a
+                              className="stop-card__line"
+                              href={`/linky/${line.id}`}
+                              style={{ background: line.color, color: textColorFor(line.color) }}
+                              aria-label={`Linka ${line.number}: ${line.name}`}
+                            >
+                              {line.number}
+                            </a>
+                          </li>
+                        ))}
+                      </ul>
+                    )}
+                  </article>
                 </li>
               ))}
             </ul>
