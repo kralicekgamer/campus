@@ -63,7 +63,7 @@ export default function LineDetailPage({ id }) {
           <header className="line-detail__header">
             <LineBadge line={line} large />
             <div>
-              <p className="eyebrow">{typeLabel(line.type)}</p>
+              <p className="eyebrow line-type">{typeLabel(line.type)}</p>
               <h1 className="page-title line-detail__title">{line.name}</h1>
             </div>
           </header>

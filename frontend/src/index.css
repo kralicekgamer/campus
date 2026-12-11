@@ -924,3 +924,11 @@ a.line-card:focus-visible {
     stroke-dashoffset: 0;
   }
 }
+
+/* Typ linky (BUS) na kartách /linky i nad názvem na detailu linky: menší, polotučný, užší proložení */
+.line-type {
+  font-size: 0.875rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
