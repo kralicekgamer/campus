@@ -72,6 +72,7 @@
 /* Zastávky: bílý kroužek v barvě brandu s názvem; fokus z klávesnice = zelená (#91F5AD), hover záměrně bez barvy */
 .map-stop {
   cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
 }
 
 .map-stop__dot {
@@ -96,20 +97,19 @@
   fill: #91f5ad;
 }
 
-.map-stop:focus-visible {
+.map-stop:focus {
   outline: none;
 }
 
 .map-stop-popup {
   position: absolute;
   z-index: 3;
-  top: 16px;
-  left: 50%;
-  width: min(340px, calc(100% - 32px));
+  width: 340px;
+  container-type: inline-size;
+  overflow-wrap: anywhere;
   max-height: min(60%, 420px);
   overflow: auto;
   padding: 18px 20px;
-  transform: translateX(-50%);
   border: 1px solid #e1e6ea;
   border-radius: 14px;
   background: #ffffff;
@@ -295,11 +295,11 @@
   }
 
   .map-stop-popup {
-    top: 10px;
-    width: calc(100% - 20px);
     padding: 14px 16px;
   }
+}
 
+@container (max-width: 290px) {
   .map-stop-popup dl {
     grid-template-columns: 1fr;
     gap: 4px;

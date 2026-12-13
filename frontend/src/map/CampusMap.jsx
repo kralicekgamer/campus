@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { getNetwork } from "../api";
 import { liveNetwork } from "./liveNetwork";
 import Buildings from "./Buildings";
@@ -38,6 +38,40 @@ export default function CampusMap({ mapData = defaultMap, stopsOverride }) {
     ? { status: "ready", data: stopsOverride, error: "" }
     : { status: "loading", data: [], error: "" });
   const [selectedStop, setSelectedStop] = useState(null);
+  const popupRef = useRef(null);
+  const dotRef = useRef(null);
+
+  useLayoutEffect(() => {
+    const popup = popupRef.current;
+    const dot = dotRef.current;
+    if (!popup || !dot) return;
+    const mapElement = popup.parentElement;
+    const position = () => {
+      const bounds = mapElement.getBoundingClientRect();
+      const marker = dot.getBoundingClientRect();
+      const margin = 10;
+      const gap = 12;
+      const leftSpace = marker.left - bounds.left - gap - margin;
+      const rightSpace = bounds.right - marker.right - gap - margin;
+      const onRight = rightSpace >= leftSpace;
+      const centerY = marker.top + marker.height / 2 - bounds.top;
+      popup.style.maxWidth = `${Math.max(0, leftSpace, rightSpace)}px`;
+      const { width, height } = popup.getBoundingClientRect();
+      const x = onRight ? marker.right - bounds.left + gap : marker.left - bounds.left - gap - width;
+      popup.style.left = `${Math.max(margin, Math.min(x, bounds.width - width - margin))}px`;
+      popup.style.top = `${Math.max(margin, Math.min(centerY - height / 2, bounds.height - height - margin))}px`;
+    };
+    position();
+    const resize = new ResizeObserver(position);
+    resize.observe(mapElement);
+    resize.observe(popup);
+    const camera = new MutationObserver(position);
+    camera.observe(dot.ownerSVGElement, { attributeFilter: ["viewBox"] });
+    return () => {
+      resize.disconnect();
+      camera.disconnect();
+    };
+  }, [selectedStop, visible.stops]);
 
   useEffect(() => {
     setSelectedStop(null);
@@ -63,8 +97,17 @@ export default function CampusMap({ mapData = defaultMap, stopsOverride }) {
     const closeOnEscape = (event) => {
       if (event.key === "Escape") setSelectedStop(null);
     };
+    const closeOutside = (event) => {
+      if (!popupRef.current?.contains(event.target) && !event.target.closest(".map-stop")) {
+        setSelectedStop(null);
+      }
+    };
+    document.addEventListener("click", closeOutside, true);
     window.addEventListener("keydown", closeOnEscape);
-    return () => window.removeEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("click", closeOutside, true);
+      window.removeEventListener("keydown", closeOnEscape);
+    };
   }, [selectedStop]);
 
   const content = {
@@ -76,6 +119,7 @@ export default function CampusMap({ mapData = defaultMap, stopsOverride }) {
         stops={stops.data}
         transform={map.stopTransform}
         selectedStopId={selectedStop?.id}
+        selectedDotRef={dotRef}
         onStopClick={setSelectedStop}
       />
     ),
@@ -112,7 +156,7 @@ export default function CampusMap({ mapData = defaultMap, stopsOverride }) {
         </p>
       )}
       {selectedStop && visible.stops && (
-        <aside className="map-stop-popup" role="dialog" aria-label={`Informace o zastávce ${selectedStop.name}`}>
+        <aside ref={popupRef} className="map-stop-popup" role="dialog" aria-label={`Informace o zastávce ${selectedStop.name}`}>
           <button
             className="map-stop-popup__close"
             type="button"

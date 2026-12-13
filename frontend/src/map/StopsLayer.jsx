@@ -3,7 +3,7 @@
  * (stopTransform z map.json), takže zastávka leží přesně na silnici své linky.
  * Klik (nebo Enter) volá onStopClick(stop). Zastávky bez souřadnic se přeskočí.
  */
-export default function StopsLayer({ stops, transform, selectedStopId, onStopClick }) {
+export default function StopsLayer({ stops, transform, selectedStopId, selectedDotRef, onStopClick }) {
   const { scale, offset } = transform;
   return stops
     .filter((s) => s.x != null && s.y != null)
@@ -17,6 +17,7 @@ export default function StopsLayer({ stops, transform, selectedStopId, onStopCli
         aria-haspopup="dialog"
         aria-expanded={String(selectedStopId === stop.id)}
         aria-label={`Zastávka ${stop.name}`}
+        onMouseDown={(event) => event.preventDefault()}
         onClick={() => onStopClick(stop)}
         onKeyDown={(e) => {
           if (e.key === "Enter" || e.key === " ") {
@@ -25,7 +26,7 @@ export default function StopsLayer({ stops, transform, selectedStopId, onStopCli
           }
         }}
       >
-        <circle className="map-stop__dot" r="0.32" />
+        <circle ref={selectedStopId === stop.id ? selectedDotRef : null} className="map-stop__dot" r="0.32" />
         <text className="map-stop__label" x="0.5" y="-0.4">
           {stop.name}
         </text>
