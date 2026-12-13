@@ -18,6 +18,22 @@ services:
     env_file: ./frontend/.env
     ports:
       - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - >-
+          Promise.all([
+            fetch('http://127.0.0.1:3000/', { signal: AbortSignal.timeout(4000) }),
+            fetch('http://127.0.0.1:3000/api/v1/health', { signal: AbortSignal.timeout(4000) })
+          ]).then(async ([web, api]) => {
+            if (!web.ok || !api.ok || (await api.json()).status !== 'ok') process.exitCode = 1;
+          }).catch(() => { process.exitCode = 1; })
+      interval: 5s
+      timeout: 6s
+      retries: 12
+      start_period: 90s
     depends_on:
       server:
         condition: service_healthy

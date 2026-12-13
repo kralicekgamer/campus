@@ -1,86 +1,92 @@
-# Správa dopravní sítě
+# REST API Campus
 
-Lokálně použij základní adresu `http://127.0.0.1:3001/api/v1`. Veřejné
-`GET /network` vrací zastávky s vybavením a linky s trasami pro mapu.
-Změny se zobrazí po obnovení stránky. Mapa vede nové trasy po nejbližších
-silnicích. Zastávky bez souřadnic v mapě neuvidíš.
+Při spuštění s Compose použij `http://localhost:3000/api`, případně svůj `WEB_PORT`. Pro samostatný lokální Django server použij `http://127.0.0.1:3001/api`. Cesty níže jsou relativní k této základní adrese. Volání posílej bez koncového lomítka. Pro JSON zápisy použij `Content-Type: application/json`.
 
-## Přístup
+## Veřejné čtení
 
-Pro všechny požadavky na `/admin/` nastav v Postmanu typ autorizace **Bearer Token**
-a tělo požadavku **raw / JSON**. Použij hodnotu serverové proměnné `ADMIN_API_KEY`.
-Lokálně ji můžeš nastavit v ignorovaném souboru `backend/.env.local` ve tvaru
-`ADMIN_API_KEY=...`. Po změně restartuj backend. Při nasazení nastav proměnnou
-v prostředí kontejneru serveru. Soubor se nekopíruje do image.
+| Metoda a cesta | Odpověď při úspěchu |
+| --- | --- |
+| `GET /v1/health` | `{"status":"ok"}`. Při databázové chybě `OperationalError` vrací 503 a `{"status":"loading"}`. Kontrola provádí `SELECT 1`. |
+| `GET /v1/network` | Objekt `{stops, lines}`. Zastávky mají navíc `has_bench` a `has_display`, linky obsahují trasy jako detail linky. |
+| `GET /v1/stops` | Pole zastávek. |
+| `GET /v1/stops/{id}` | Jedna zastávka. |
+| `GET /v1/stops/{id}/lines` | Pole unikátních základních objektů linek, které obsluhují zastávku. |
+| `GET /v1/lines` | Pole základních objektů linek. |
+| `GET /v1/lines/{id}` | Základní objekt linky s polem `routes`. |
+| `GET /team` | `{"name":"Kernel Panic","members":[{"name":"…"}]}`. Pokud tým chybí, vrátí 404. |
 
-Bez nastaveného klíče vrací nové administrační endpointy 401. Původní soutěžní
-endpointy zachovávají v takovém případě ověření původního klíče podle otisku.
-Nastavením vlastního klíče jej nahradíš i pro původní endpointy. Pro ostrý provoz
-použij nový klíč, protože starý byl součástí historie repozitáře.
+U detailů linek a zastávek je `{id}` kladné databázové ID. Chybně zadané ID vrací 400, platné ID bez odpovídajícího záznamu 404.
+
+Základní **zastávka** obsahuje `id`, `name`, `image_url`, `x`, `y`, `wheelchair_accessible`, `has_shelter`, `has_ticket_machine`, `has_wifi` a `is_on_request`. ID je číslo. Poloha a obrázek mohou být `null`. Vybavení je typu boolean.
+
+Základní **linka** obsahuje `id`, `number`, `name`, `type` a `color`. ID je číslo. Číslo linky `number` je text a barva má tvar `#RRGGBB`.
+
+Veřejná **trasa** obsahuje `id`, `direction` a `stops`. `direction` je název koncové zastávky, u prázdné trasy interní klíč směru. Prvky `stops` mají tvar `{"id":7,"name":"Ukázková zastávka","position":1}`. Jejich `id` je ID zastávky.
+
+## Správa sítě
+
+Každá operace pod `/v1/admin/`, včetně GET, vyžaduje `Authorization: Bearer <klíč>`. Nastav `ADMIN_API_KEY` v prostředí backendu. Lokálně lze použít ignorovaný `backend/.env.local` a restart backendu. Při nasazení nastav proměnnou kontejneru serveru. Bez nakonfigurovaného klíče vrací tato rozhraní 401.
 
 | Cesta | Metody |
-|---|---|
-| `/admin/stops`, `/admin/lines` | GET seznam, POST vytvoření |
-| `/admin/stops/{id}`, `/admin/lines/{id}` | GET detail, PATCH změna, DELETE odstranění |
+| --- | --- |
+| `/v1/admin/stops`, `/v1/admin/lines` | GET seznam, POST vytvoření |
+| `/v1/admin/stops/{id}`, `/v1/admin/lines/{id}` | GET detail, PATCH změna, DELETE odstranění |
 
-ID přiděluje server. POST vrací 201, GET a PATCH 200, DELETE 204.
-Chybná data vrátí 400 a celý zápis se zruší. Neexistující detail vrátí 404.
+GET a PATCH vrací 200, POST 201 a DELETE 204 bez těla. ID přiděluje server. Neplatný zápis vrací 400, neexistující detail 404. Chyby zastávek a linek používají JSON s polem `error` typu string. Neplatná změna vztahů při zápisu vrací celý zápis zpět.
 
-## Vložení zastávky
+### Zastávky
 
-Pro `POST /admin/stops` je povinný název. Vybavení je ve výchozím stavu vypnuté.
-Souřadnice zadávej ve stejných jednotkách jako u ostatních zastávek. Rozsah mapy
-je x od −80,48 do 175,52 a y od −71,88 do 184,12. Pro odstranění polohy nastav obě
-souřadnice na `null`. Fotka může být URL nebo cesta pod `/images/`.
+Při POST je povinné `name` (max. 255 znaků). Vybavení ve výchozím stavu není zapnuté. `image_url` přijímá URL, cestu pod `/images/` nebo `null`. Pro polohu použij konečná čísla v rozsahu x od −80,48 do 175,52 a y od −71,88 do 184,12. Výsledná zastávka musí mít obě souřadnice vyplněné nebo obě `null`. U zastávky s polohou lze přes PATCH změnit jednu osu. Pro odstranění polohy nastav obě osy na `null`.
 
 ```json
 {
   "name": "Nová zastávka",
-  "x": 35.1, "y": 15.84, "image_url": null,
-  "wheelchair_accessible": true, "has_shelter": true, "has_bench": true,
-  "has_ticket_machine": false, "has_display": true, "has_wifi": true,
+  "x": 35.1,
+  "y": 15.84,
+  "image_url": null,
+  "wheelchair_accessible": true,
+  "has_shelter": true,
+  "has_bench": true,
+  "has_ticket_machine": false,
+  "has_display": true,
+  "has_wifi": true,
   "is_on_request": false,
-  "placements": [
-    {"line_id": 2, "direction": "outbound", "position": 2},
-    {"line_id": 2, "direction": "inbound", "position": 8}
-  ]
+  "placements": [{"line_id": 2, "direction": "outbound", "position": 2}]
 }
 ```
 
-Příklad počítá s osmi zastávkami na lince 2 včetně Brikulí. Před vložením ověř
-jejich pořadí přes `GET /admin/lines/2`. Pozice se číslují od 1. Uveď každý
-směr zvlášť. Další zastávky se posunou. PATCH s `placements` nahradí všechna
-umístění této zastávky, prázdné pole ji odpojí ze všech linek. Bez `placements`
-se vazby nezmění. DELETE odebere zastávku ze všech tras a přečísluje pořadí.
+`placements` je pole umístění s existujícím `line_id`, směrem `outbound` nebo `inbound` a celočíselnou pozicí od 1. Před zápisem ověř ID a pořadí zastávek. Při výpočtu nového pořadí se nejprve odeberou původní výskyty této zastávky. Nová pozice může být nejvýš o 1 větší než aktuální délka trasy. Vložení posune následující zastávky. Pokud zadaný směr dané linky ještě nemá trasu, první umístění ji vytvoří. PATCH s `placements` nahradí všechna umístění této zastávky, `[]` ji odpojí ze všech linek. Vynechané pole vztahy zachová. DELETE odebere zastávku z tras a přečísluje pořadí. Admin odpověď zahrnuje `placements` a odvozenou hodnotu `is_transfer`.
 
-## Linky a směry
+### Linky
 
-Příklad v PowerShellu s tokenem uloženým v proměnné prostředí aktuálního terminálu.
-V Postmanu stačí použít stejnou adresu a JSON z proměnné `$body`.
+POST vyžaduje `number` (unikátní text do 20 znaků), `name` (do 255 znaků), `type` (text do 50 znaků) a `color` (`#RRGGBB`). `routes` je volitelné. V administraci mají trasy tvar objektu s klíči podle směru a poli ID zastávek. Seznam může obsahovat opakované ID, například na okruhu.
+
+| Hodnota `routes` | Dopad |
+| --- | --- |
+| `{"outbound":[1,2,7]}` | Zpáteční směr vznikne obrácením seznamu. |
+| `{"outbound":[1,2,7],"inbound":"reverse"}` | Explicitně obrátí seznam z `outbound`. |
+| `{"outbound":[1,2,7],"inbound":[7,1]}` | Vlastní zpáteční trasa. |
+| `{"outbound":[1,2,7],"inbound":null}` | Jen směr `outbound`. |
+| `{"inbound":[7,1]}` | Jen směr `inbound`. |
+| `{}` | Odebere všechny trasy. |
+| Vynechané pole u PATCH | Zachová stávající trasy. |
+
+Při PATCH přítomné `routes` nahrazují kompletní konfiguraci směrů. DELETE linky odstraní její trasy a zachová zastávky. Odpověď na jednosměrnou linku s `outbound` obsahuje také `"inbound":null`.
+
+Příklad čtení admin detailu v PowerShellu, kde je klíč uložený v proměnné prostředí aktuálního terminálu:
 
 ```powershell
-$api = 'http://127.0.0.1:3001/api/v1/admin'
+$api = 'http://localhost:3000/api'
 $headers = @{ Authorization = "Bearer $env:ADMIN_API_KEY" }
-$body = '{"number":"D","name":"Purple Line","type":"bus","color":"#963BFF","routes":{"outbound":[1,2,7,8,15]}}'
-$line = Invoke-RestMethod "$api/lines" -Method Post -Headers $headers -ContentType application/json -Body $body
-curl.exe -H "Authorization: Bearer $env:ADMIN_API_KEY" "$api/lines/$($line.id)"
+Invoke-RestMethod "$api/v1/admin/lines/2" -Headers $headers
 ```
 
-Číslo je unikátní text, barva má formát `#RRGGBB`. Pole `routes` je volitelné.
-Při zápisu pouze `outbound` se zpáteční trasa vytvoří obrácením seznamu ID.
-Totéž zadáš přes `"inbound":"reverse"`. Pro jednosměrnou linku použij
-`"inbound":null`. Opakovat ID na trase lze i pro okružní linku.
+## Starší rozhraní
 
-PATCH s `routes` nahradí kompletní konfiguraci směrů. Prázdný objekt odstraní
-všechny trasy. PATCH bez `routes` zachová trasy. Příklad vlastní cesty zpět
-a následného odstranění ukázkové linky bez smazání zastávek:
+| Cesta | Metody a rozdíly |
+| --- | --- |
+| `/v1/stops`, `/v1/stops/{id}` | Vedle veřejného GET nabízí POST na seznamu a PUT, DELETE na detailu s Bearer klíčem. POST a PUT vyžadují `name`, `wheelchair_accessible`, `has_shelter`, `has_ticket_machine`. Volitelné `image_url` přijímá absolutní URL nebo `null`. Rozšířené vybavení, poloha a umístění patří do admin API. |
+| `/v1/lines`, `/v1/lines/{id}` | Vedle veřejného GET nabízí POST na seznamu a PUT, DELETE na detailu s Bearer klíčem. POST a PUT zapisují čtyři základní pole linky. Konfiguraci tras upravuj přes admin API. |
+| `/product`, `/product/{id}` | GET a POST na seznamu, PUT a DELETE na detailu bez admin klíče. Produkt má `id`, `name` a celočíselné `cost`. POST, PUT a DELETE vracejí 200. DELETE vrací potvrzení i u neexistujícího produktu, PUT u něj vrací 404. |
 
-```powershell
-$body = '{"routes":{"outbound":[1,2,7,8,15],"inbound":[15,8,2,1]}}'
-Invoke-RestMethod "$api/lines/$($line.id)" -Method Patch -Headers $headers -ContentType application/json -Body $body
-Invoke-RestMethod "$api/lines/$($line.id)" -Method Delete -Headers $headers
-```
-
-Při startu backend spouští po migracích `python manage.py initialize_network`.
-Výchozí síť se načte pouze při první inicializaci prázdné databáze. Ruční
-spuštění `seed_stops` a `seed_lines` může přepsat změny původní sítě.
+Původní chráněné zápisy zastávek a linek podporují soutěžní klíč z historické konfigurace, pokud `ADMIN_API_KEY` není nastavený. Vlastní nastavený klíč se použije i pro tyto operace.
