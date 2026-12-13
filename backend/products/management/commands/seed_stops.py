@@ -34,13 +34,16 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         with CSV_PATH.open(encoding="utf-8") as f:
             rows = list(csv.DictReader(f))
+        photographed = {row["name"] for row in rows}
+        with (DATA_DIR / "extra_stops.csv").open(encoding="utf-8") as f:
+            rows.extend(csv.DictReader(f))
         with FEATURES_PATH.open(encoding="utf-8") as f:
             features = {int(r["id"]): r for r in csv.DictReader(f)}
 
         for row in rows:
             defaults = {
                 "name": row["name"].strip(),
-                "image_url": row["image_url"].strip() or image_url_for(row["name"]),
+                "image_url": row["image_url"].strip() or (image_url_for(row["name"]) if row["name"] in photographed else None),
                 "x": float(row["x"]),
                 "y": float(row["y"]),
                 **{field: parse_bool(row[field]) for field in BOOL_FIELDS},

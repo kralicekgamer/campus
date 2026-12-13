@@ -18,7 +18,7 @@ Spuštění všeho lokálně:
 docker compose up
 ```
 
-Frontend běží na `http://localhost:3000`, API na `http://localhost:3001/api`. Porty 3000, 3001 a 3306 (MySQL) musí být před spuštěním volné. V Docker Desktopu pro macOS nebo Windows nejdřív zapněte host networking (Settings → Resources → Network → "Enable host networking"); Linux a OrbStack to podporují bez nastavování.
+V Dockeru běží web na http://localhost:3000 a API na http://localhost:3000/api. Vite předává požadavky na /api službě server. Port webu lze změnit proměnnou WEB_PORT. MySQL je dostupná na 127.0.0.1:3306.
 
 ## Nasazení
 
@@ -45,7 +45,7 @@ Kód je v `frontend/src/`:
 
 Spuštění mimo Docker: `cd frontend && npm install && npm run dev -- --port 3000`. Backend volá na `http://localhost:3001/api` (nastaveno v `.env` jako `VITE_API_URL`).
 
-Výchozí mapa používá seed `20261210` a generuje se příkazem `npm run map:generate` ve `frontend/`. Všechny tři mapy v galerii se vytvoří příkazem `npm run map:previews`. Galerie a generátor seedů na `/mapa/nahledy` jsou dostupné jen lokálně ve vývojovém režimu.
+Výchozí mapa používá seed `3359081467` a generuje se příkazem `npm run map:generate` ve `frontend/`. Všechny tři mapy v galerii se vytvoří příkazem `npm run map:previews`. Galerie a generátor seedů na `/mapa/nahledy` jsou dostupné jen lokálně ve vývojovém režimu.
 
 ## Backend: Python Django
 
@@ -82,7 +82,7 @@ Run everything locally:
 docker compose up
 ```
 
-The frontend is at `http://localhost:3000`, the API at `http://localhost:3001/api`. Ports 3000, 3001 and 3306 (MySQL) must be free before you start. On Docker Desktop for macOS or Windows, turn on host networking first (Settings → Resources → Network → "Enable host networking"); Linux and OrbStack support it by default.
+Docker serves the web app at http://localhost:3000 and the API at http://localhost:3000/api. Vite forwards /api to the server service. Set WEB_PORT to change the web port. MySQL is available at 127.0.0.1:3306.
 
 ## Deploying
 
@@ -109,7 +109,7 @@ Code lives in `frontend/src/`:
 
 To run it outside Docker: `cd frontend && npm install && npm run dev -- --port 3000`. It calls the backend at `http://localhost:3001/api` by default (set in `.env` as `VITE_API_URL`).
 
-The default map uses seed `20261210`. Generate it with `npm run map:generate` from `frontend/`, or generate all three gallery maps with `npm run map:previews`. The gallery and seed generator at `/mapa/nahledy` are available only in local development.
+The default map uses seed `3359081467`. Generate it with `npm run map:generate` from `frontend/`, or generate all three gallery maps with `npm run map:previews`. The gallery and seed generator at `/mapa/nahledy` are available only in local development.
 
 ## Backend: Python Django
 

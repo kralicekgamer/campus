@@ -30,7 +30,8 @@ const parse = (text) => {
 };
 
 const csvText = readFileSync(new URL("../../../../backend/products/data/stops.csv", import.meta.url), "utf8");
-const stops = parse(csvText);
+const extra = readFileSync(new URL("../../../../backend/products/data/extra_stops.csv", import.meta.url), "utf8");
+const stops = [...parse(csvText), ...parse(extra)];
 const catalog = JSON.parse(readFileSync(new URL("../../../../backend/products/data/lines.json", import.meta.url), "utf8")).lines;
 const map = JSON.parse(readFileSync(new URL("./map.json", import.meta.url), "utf8"));
 const previewMaps = [map, ...PREVIEW_SEEDS.slice(1).map((seed) =>
@@ -39,7 +40,8 @@ const previewMaps = [map, ...PREVIEW_SEEDS.slice(1).map((seed) =>
 
 test("stops.csv v backendu se přesně shoduje se zadáním", () => {
   assert.equal(csvText.replace(/\r/g, "").trim(), EXPECTED_CSV);
-  assert.equal(stops.length, 15);
+  assert.equal(parse(csvText).length, 15);
+  assert.equal(stops.length, 21);
 });
 
 test("mapa převádí souřadnice zastávek jen pevným přepočtem (měřítko 0,25 + posun)", () => {
@@ -130,26 +132,31 @@ test("silnice pokračuje za každou konečnou zastávkou k jiné ulici nebo okra
   }
 });
 
-test("linky mají na každém přestupu čtyři větve a nikde jinde se nedotýkají", () => {
+test("linky se dotýkají jen na přestupech a sdílené konečné", () => {
   for (const candidate of previewMaps) {
-    const transfers = stops.filter((stop) => stop.is_transfer === "true");
+    const transfers = stops.map((stop) => ({
+      ...stop, numbers: catalog.filter((line) => line.stops.includes(stop.name)).map((line) => line.number),
+    })).filter((stop) => stop.numbers.length > 1);
     for (const stop of transfers) {
       const point = stopPoint(candidate, stop);
-      const branches = stop.transfer_lines.split(";").flatMap((number) => {
+      const branches = stop.numbers.flatMap((number) => {
         const { points } = candidate.lines.find((line) => line.number === number);
         const i = points.findIndex((p) => samePoint(p, point));
-        assert.ok(i > 0 && i < points.length - 1, stop.name);
-        return [points[i - 1], points[i + 1]].map(([x, y]) => ({ number, angle: Math.atan2(y - point[1], x - point[0]) }));
+        if (stop.name === "West Gate") {
+          assert.equal(i, number === "A" ? 0 : points.length - 1);
+        } else {
+          assert.ok(i > 0 && i < points.length - 1, stop.name);
+        }
+        return [points[i - 1], points[i + 1]].filter(Boolean).map(([x, y]) => ({ number, angle: Math.atan2(y - point[1], x - point[0]) }));
       }).sort((a, b) => a.angle - b.angle);
-      assert.equal(branches.length, 4);
+      assert.equal(branches.length, stop.name === "West Gate" ? 2 : stop.numbers.length * 2);
       for (const [i, branch] of branches.entries()) {
-        assert.notEqual(branch.number, branches[(i + 1) % 4].number, stop.name);
+        assert.notEqual(branch.number, branches[(i + 1) % branches.length].number, stop.name);
       }
     }
     for (const [i, first] of candidate.lines.entries()) {
       for (const second of candidate.lines.slice(i + 1)) {
-        const allowed = transfers.filter(({ transfer_lines }) => {
-          const numbers = transfer_lines.split(";");
+        const allowed = transfers.filter(({ numbers }) => {
           return numbers.includes(first.number) && numbers.includes(second.number);
         }).map((stop) => stopPoint(candidate, stop));
         for (const [a, b] of segments(first.points)) {

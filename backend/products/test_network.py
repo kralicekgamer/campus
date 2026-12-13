@@ -46,7 +46,7 @@ class NetworkTests(TestCase):
             self.assertEqual(list(route.route_stops.values_list("position", flat=True)), list(range(1, 8)))
 
     def test_line(self):
-        line = self.create(self.lines, dict(number="D", name="Purple", type="bus", color="#983BFF",
+        line = self.create(self.lines, dict(number="E", name="Test", type="bus", color="#983BFF",
                                             routes={"outbound": [1, 2, 7]}))
         self.assertEqual(line["routes"]["inbound"], [7, 2, 1])
         url = f"{self.lines}/{line['id']}"
@@ -56,13 +56,13 @@ class NetworkTests(TestCase):
             self.assertEqual(result.json()["routes"]["inbound"], [7, 1] if inbound == "reverse" else inbound)
         self.assertEqual(self.api.delete(url).status_code, 204)
         self.assertFalse(Stop.objects.get(pk=1).is_transfer)
-        self.assertEqual(Stop.objects.count(), 15)
+        self.assertEqual(Stop.objects.count(), 21)
 
     def test_validation_and_rollback(self):
         for data in [{"x": 1}, {"placements": [{"line_id": 1, "position": 999, "direction": "outbound"}]},
                      {"placements": [{"line_id": 999, "position": 1, "direction": "outbound"}]}]:
             self.assertEqual(self.api.post(self.stops, {"name": "Invalid", **data}, format="json").status_code, 400)
-        self.assertEqual(Stop.objects.count(), 15)
+        self.assertEqual(Stop.objects.count(), 21)
         url = self.lines + "/" + str(Line.objects.first().pk)
         before = self.api.get(url).json()
         response = self.api.patch(url, {"name": "Lost", "routes": {"outbound": [999]}}, format="json")
@@ -77,5 +77,5 @@ class NetworkTests(TestCase):
         self.api.delete(self.lines + "/" + str(Line.objects.get(number="B").pk))
         self.initialize()
         data = self.client.get("/api/v1/network").json()
-        self.assertEqual(len(data["stops"]), 14)
-        self.assertEqual([line["number"] for line in data["lines"]], ["A", "C"])
+        self.assertEqual(len(data["stops"]), 20)
+        self.assertEqual([line["number"] for line in data["lines"]], ["A", "C", "D"])

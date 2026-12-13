@@ -1,7 +1,7 @@
 // Kontrola vygenerované mapy (map.json): vše uvnitř čtverce, domy mimo ulice a bez překryvů.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -86,6 +86,24 @@ test("všechny seedy jsou bez řeky a mají jedinou kategorii ulic", () => {
   for (const candidate of [map, ...previewMaps]) {
     assert.equal("river" in candidate, false, `seed ${candidate.seed} stále obsahuje řeku`);
     assert.ok(candidate.roads.every((road) => road.type === "street"), `seed ${candidate.seed} obsahuje hlavní silnici`);
+  }
+});
+
+test("samostatný frontend vygeneruje tři stejné mapy i bez adresáře backendu", () => {
+  const dir = mkdtempSync(join(tmpdir(), "campus-standalone-"));
+  try {
+    writeFileSync(join(dir, "package.json"), '{"type":"module"}');
+    for (const file of ["generate.mjs", "seeds.js", "map.json"]) {
+      copyFileSync(new URL(file, import.meta.url), join(dir, file));
+    }
+    for (const expected of [map, ...previewMaps]) {
+      const result = spawnSync(process.execPath, ["generate.mjs", String(expected.seed), "preview.json"],
+        { cwd: dir, encoding: "utf8" });
+      assert.equal(result.status, 0, result.stderr);
+      assert.deepEqual(JSON.parse(readFileSync(join(dir, "preview.json"), "utf8")), expected);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
   }
 });
 

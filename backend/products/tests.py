@@ -242,7 +242,7 @@ class SeedStopsTests(TestCase):
         call_command("seed_stops")
         call_command("seed_stops")  # idempotent
 
-        self.assertEqual(Stop.objects.count(), 15)
+        self.assertEqual(Stop.objects.count(), 21)
         stop = Stop.objects.get(pk=2)
         self.assertEqual(stop.name, "Ada Exchange")
         self.assertTrue(stop.is_transfer)
@@ -260,17 +260,21 @@ class SeedStopsTests(TestCase):
         public = Path(__file__).resolve().parents[2] / "frontend" / "public"
         if public.exists():  # frontend isn't in the backend Docker image
             for s in Stop.objects.all():
+                if not s.image_url:
+                    self.assertGreaterEqual(s.id, 16)
+                    continue
                 self.assertTrue((public / s.image_url.lstrip("/")).exists(), s.image_url)
 
 
-# Transcribed by hand from the official network map (Phase 3 attachment),
-# independently of products/data/lines.json, so the seed is checked against the map.
-OFFICIAL_LINES = {
-    "A": ("Green Line", ["Turing Terminal", "Ada Exchange", "Pixel Park", "Byte Square", "Stack Garden"]),
+# Expected default routes including the West Gate extension.
+DEFAULT_LINES = {
+    "A": ("Green Line", ["West Gate", "Turing Terminal", "Ada Exchange", "Pixel Park", "Byte Square", "Stack Garden"]),
     "B": ("Yellow Line", ["Hopper Hall", "Ada Exchange", "Compiler Court", "Kernel Hub",
                           "Syntax Square", "Lambda Lane", "Campus Gate"]),
     "C": ("Red Line", ["Edison East", "Notebook Quay", "Kernel Hub", "Library Loop",
                        "Byte Square", "Quantum Commons"]),
+    "D": ("Purple Line", ["Nova Gate", "Cloud Labs", "Neon Plaza", "Kernel Hub",
+                          "Buffer Square", "Cache Park", "West Gate"]),
 }
 
 
@@ -284,8 +288,8 @@ class LineSeedTests(TestCase):
         return [rs.stop.name for rs in route.route_stops.order_by("position")]
 
     def test_every_line_has_both_directions_with_stops_in_map_order(self):
-        self.assertEqual(sorted(Line.objects.values_list("number", flat=True)), ["A", "B", "C"])
-        for number, (name, stops) in OFFICIAL_LINES.items():
+        self.assertEqual(sorted(Line.objects.values_list("number", flat=True)), ["A", "B", "C", "D"])
+        for number, (name, stops) in DEFAULT_LINES.items():
             line = Line.objects.get(number=number)
             self.assertEqual(line.name, name)
             self.assertEqual(line.type, "bus")
@@ -300,9 +304,9 @@ class LineSeedTests(TestCase):
 
     def test_seeding_twice_does_not_duplicate(self):
         call_command("seed_lines", stdout=StringIO())
-        self.assertEqual(Line.objects.count(), 3)
-        self.assertEqual(Route.objects.count(), 6)
-        self.assertEqual(RouteStop.objects.count(), 2 * (5 + 7 + 6))
+        self.assertEqual(Line.objects.count(), 4)
+        self.assertEqual(Route.objects.count(), 8)
+        self.assertEqual(RouteStop.objects.count(), 2 * (6 + 7 + 6 + 7))
 
 
 class LineApiTests(TestCase):
@@ -316,7 +320,7 @@ class LineApiTests(TestCase):
 
         self.assertEqual(response.status_code, 200)
         body = response.json()
-        self.assertEqual([line["number"] for line in body], ["A", "B", "C"])
+        self.assertEqual([line["number"] for line in body], ["A", "B", "C", "D"])
         for line in body:
             self.assertEqual(set(line), {"id", "number", "name", "type", "color"})
         Line.objects.filter(number="C").update(name="Changed in DB")
@@ -334,7 +338,7 @@ class LineApiTests(TestCase):
         inbound = Route.objects.get(line=line, direction="inbound")
         self.assertEqual([(r["id"], r["direction"]) for r in body["routes"]], [
             (outbound.id, "Stack Garden"),
-            (inbound.id, "Turing Terminal"),
+            (inbound.id, "West Gate"),
         ])
         for route in body["routes"]:
             self.assertEqual(set(route), {"id", "direction", "stops"})
@@ -342,7 +346,7 @@ class LineApiTests(TestCase):
     def test_detail_lists_route_stops_in_stored_order(self):
         line = Line.objects.get(number="A")
         routes = self.client.get(f"/api/v1/lines/{line.id}").json()["routes"]
-        expected = OFFICIAL_LINES["A"][1]
+        expected = DEFAULT_LINES["A"][1]
 
         self.assertEqual([s["name"] for s in routes[0]["stops"]], expected)
         self.assertEqual([s["name"] for s in routes[1]["stops"]], expected[::-1])
@@ -362,7 +366,7 @@ class LineApiTests(TestCase):
 
     def test_stop_lines_for_every_stop_matches_the_map(self):
         for stop in Stop.objects.all():
-            expected = sorted(n for n, (_, stops) in OFFICIAL_LINES.items() if stop.name in stops)
+            expected = sorted(n for n, (_, stops) in DEFAULT_LINES.items() if stop.name in stops)
             numbers = [l["number"] for l in self.client.get(f"/api/v1/stops/{stop.id}/lines").json()]
             self.assertEqual(numbers, expected, stop.name)
 

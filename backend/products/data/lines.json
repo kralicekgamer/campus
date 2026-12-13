@@ -1,12 +1,12 @@
 {
-  "_source": "Official Think different Academy transport network map (Phase 3 attachment). Stop order is read from the map. Directions are not drawn on the map: 'outbound' follows the order below, 'inbound' is the same stops reversed. Colours are sampled from the map legend. Type is bus by team decision (the map legend says Metro Lines).",
+  "_source": "Extension to the Think different Academy transport network map (Phase 3 attachment). Stop order is read from the map. Directions are not drawn on the map: 'outbound' follows the order below, 'inbound' is the same stops reversed. Colours are sampled from the map legend. Type is bus by team decision (the map legend says Metro Lines).",
   "lines": [
     {
       "number": "A",
       "name": "Green Line",
       "type": "bus",
       "color": "#01AC4B",
-      "stops": ["Turing Terminal", "Ada Exchange", "Pixel Park", "Byte Square", "Stack Garden"]
+      "stops": ["West Gate", "Turing Terminal", "Ada Exchange", "Pixel Park", "Byte Square", "Stack Garden"]
     },
     {
       "number": "B",
@@ -21,6 +21,13 @@
       "type": "bus",
       "color": "#EA1621",
       "stops": ["Edison East", "Notebook Quay", "Kernel Hub", "Library Loop", "Byte Square", "Quantum Commons"]
+    },
+    {
+      "number": "D",
+      "name": "Purple Line",
+      "type": "bus",
+      "color": "#8A2BE2",
+      "stops": ["Nova Gate", "Cloud Labs", "Neon Plaza", "Kernel Hub", "Buffer Square", "Cache Park", "West Gate"]
     }
   ]
 }

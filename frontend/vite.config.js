@@ -49,5 +49,8 @@ export default defineConfig({
   server: {
     host: true,
     port,
+    proxy: process.env.API_PROXY_TARGET
+      ? { "/api": { target: process.env.API_PROXY_TARGET, changeOrigin: false } }
+      : undefined,
   },
 });

@@ -1,6 +1,6 @@
 // Nepravidelná síť městských ulic vyrůstá kolem tras MHD.
 // Výstup: node src/map/data/generate.mjs [seed] [soubor].
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { DEFAULT_SEED, PREVIEW_SEEDS } from "./seeds.js";
@@ -47,10 +47,30 @@ const segmentDistance = (a, b, c, d) =>
   segmentsCross(a, b, c, d) ? 0 : Math.min(pointSegmentDistance(a, c, d), pointSegmentDistance(b, c, d), pointSegmentDistance(c, a, b), pointSegmentDistance(d, a, b));
 
 // --- pevné souřadnice zastávek ze zadání ---
-const csv = readFileSync(new URL("../../../../backend/products/data/stops.csv", import.meta.url), "utf8").trim().split(/\r?\n/);
-const lineCatalog = JSON.parse(readFileSync(new URL("../../../../backend/products/data/lines.json", import.meta.url), "utf8")).lines;
-const head = csv[0].split(",");
-const stops = csv.slice(1).map((line) => Object.fromEntries(line.split(",").map((v, i) => [head[i], v])));
+function loadNetwork() {
+  const data = new URL("../../../../backend/products/data/", import.meta.url);
+  if (!existsSync(data)) {
+    // Samostatný frontend má v map.json celou síť. Geometrii ulic vygenerujeme znovu.
+    const { stops, lines } = JSON.parse(readFileSync(new URL("./map.json", import.meta.url), "utf8"));
+    const names = new Map(stops.map((stop) => [stop.id, stop.name]));
+    return { stops, lineCatalog: lines.map((line) => ({
+      ...line, stops: line.stops.map((id) => names.get(id)),
+    })) };
+  }
+  const read = (file) => readFileSync(new URL(file, data), "utf8");
+  const stops = ["stops.csv", "extra_stops.csv"].flatMap((file) => {
+    const [header, ...rows] = read(file).trim().split(/\r?\n/);
+    const keys = header.split(",");
+    return rows.map((row) => Object.fromEntries(row.split(",").map((v, i) => [keys[i], v])));
+  });
+  return { stops, lineCatalog: JSON.parse(read("lines.json")).lines };
+}
+const { stops, lineCatalog } = loadNetwork();
+for (const stop of stops) {
+  const served = lineCatalog.filter((line) => line.stops.includes(stop.name));
+  stop.lines = served.map((line) => line.number).join(";");
+  stop.is_transfer = String(served.length > 1);
+}
 const xs = stops.map((s) => +s.x);
 const ys = stops.map((s) => +s.y);
 const stopTransform = {
@@ -693,11 +713,11 @@ const out = {
     y: +s.y,
     lines: s.lines.split(";").filter(Boolean),
     is_transfer: s.is_transfer === "true",
-    wheelchair_accessible: s.wheelchair_accessible === "true",
-    has_shelter: s.has_shelter === "true",
-    has_bench: s.has_bench === "true",
-    has_ticket_machine: s.has_ticket_machine === "true",
-    has_display: s.has_display === "true",
+    wheelchair_accessible: String(s.wheelchair_accessible) === "true",
+    has_shelter: String(s.has_shelter) === "true",
+    has_bench: String(s.has_bench) === "true",
+    has_ticket_machine: String(s.has_ticket_machine) === "true",
+    has_display: String(s.has_display) === "true",
   })),
   lines,
   stopTransform,
