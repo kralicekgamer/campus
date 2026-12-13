@@ -1,7 +1,7 @@
 id,name,lines,is_transfer,transfer_lines,x,y,wheelchair_accessible,has_shelter,has_bench,has_ticket_machine,has_display,image_url
-16,West Gate,A;D,true,A;D,2.11,25.15,true,true,true,true,true,
-17,Cache Park,D,false,,11.8,43.2,true,true,true,false,true,
-18,Buffer Square,D,false,,30.4,52.3,true,true,true,false,true,
-19,Neon Plaza,D,false,,67.8,62.7,true,true,true,false,true,
-20,Cloud Labs,D,false,,81.2,68.9,true,true,true,false,true,
-21,Nova Gate,D,false,,92.9,81.2,true,true,true,true,true,
+16,West Gate,A;D,true,A;D,2.11,25.15,true,true,true,true,true,/images/stops/westGate.jpg
+17,Cache Park,D,false,,11.8,43.2,true,true,true,false,true,/images/stops/cachePark.jpg
+18,Buffer Square,D,false,,30.4,52.3,true,true,true,false,true,/images/stops/bufferSquare.jpg
+19,Neon Plaza,D,false,,67.8,62.7,true,true,true,false,true,/images/stops/neonPlaza.jpg
+20,Cloud Labs,D,false,,81.2,68.9,true,true,true,false,true,/images/stops/cloudLabs.jpg
+21,Nova Gate,D,false,,92.9,81.2,true,true,true,true,true,/images/stops/novaGate.jpg
