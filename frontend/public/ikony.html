@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ikony zastávek · Campus</title>
+  <style>
+    :root {
+      color: #172229;
+      background: #f2f5f6;
+      font: 1rem/1.5 system-ui, sans-serif;
+    }
+
+    body {
+      margin: 0;
+      padding: clamp(1rem, 5vw, 3.5rem);
+    }
+
+    main {
+      max-width: 46rem;
+      margin-inline: auto;
+    }
+
+    h1 {
+      font-size: clamp(1.8rem, 5vw, 2.75rem);
+      line-height: 1.15;
+      letter-spacing: -.035em;
+      margin: 0 0 1.5rem;
+    }
+
+    table {
+      width: 100%;
+      border-spacing: 0;
+      background: #fff;
+      border: 1px solid #d6dfe3;
+      border-radius: 1rem;
+    }
+
+    th, td {
+      padding: .8rem clamp(.35rem, 2vw, 1.25rem);
+      text-align: center;
+    }
+
+    th:first-child {
+      padding-left: clamp(.65rem, 3vw, 1.5rem);
+      text-align: left;
+    }
+
+    thead th {
+      color: #40545e;
+      font-size: .875rem;
+      font-weight: 600;
+    }
+
+    tbody th {
+      font-weight: 650;
+    }
+
+    tbody :is(th, td) {
+      border-top: 1px solid #e3eaed;
+    }
+
+    tbody td {
+      width: 25%;
+    }
+
+    svg {
+      display: block;
+      width: clamp(2.5rem, 8vw, 3.5rem);
+      height: auto;
+      margin-inline: auto;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Ikony zastávek</h1>
+    <table>
+      <thead>
+        <tr>
+          <th scope="col">Význam</th>
+          <th scope="col">Běžná</th>
+          <th scope="col">Přeškrtnutá</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <th scope="row">Bus</th>
+          <td>
+            <svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 64 64" role="img" aria-label="Bus">
+              <g fill="none" stroke="black" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="15" y="12" width="34" height="38" rx="7"/>
+                <path d="M15 33h34M32 20v13M16 20h32M10 26v6m44-6v6M20 50v5m24-5v5"/>
+                <circle cx="23" cy="41" r="2.4" fill="black" stroke="none"/>
+                <circle cx="41" cy="41" r="2.4" fill="black" stroke="none"/>
+              </g>
+            </svg>
+          </td>
+          <td></td>
+        </tr>
+        <tr>
+          <th scope="row">Bezbariérový přístup</th>
+          <td>
+            <svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 64 64" role="img" aria-label="Bezbariérový přístup">
+              <g fill="none" stroke="black" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="30" cy="12" r="4.8" fill="black" stroke="none"/>
+                <path d="m28 22 3 16h13l6 13 5-2M30 29h12M22 30a13 13 0 1 0 15 18"/>
+              </g>
+            </svg>
+          </td>
+          <td>
+            <svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 64 64" role="img" aria-label="Bez bezbariérového přístupu">
+              <defs>
+                <mask id="skrt-vozickar" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+                  <rect width="64" height="64" fill="white"/>
+                  <path d="M10 10l44 44" stroke="black" stroke-width="8" stroke-linecap="round"/>
+                </mask>
+              </defs>
+              <g fill="none" stroke="black" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" mask="url(#skrt-vozickar)">
+                <circle cx="30" cy="12" r="4.8" fill="black" stroke="none"/>
+                <path d="m28 22 3 16h13l6 13 5-2M30 29h12M22 30a13 13 0 1 0 15 18"/>
+              </g>
+              <path d="M10 10l44 44" fill="none" stroke="black" stroke-width="3.5" stroke-linecap="round"/>
+            </svg>
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">Přístřešek</th>
+          <td>
+            <svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 64 64" role="img" aria-label="Přístřešek">
+              <g fill="none" stroke="black" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 24 32 12l24 12M14 21v31m36-31v31M22 41h20M23 33h17m-16 8v7m16-7v7"/>
+              </g>
+            </svg>
+          </td>
+          <td>
+            <svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 64 64" role="img" aria-label="Bez přístřešku">
+              <defs>
+                <mask id="skrt-pristresek" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+                  <rect width="64" height="64" fill="white"/>
+                  <path d="M10 10l44 44" stroke="black" stroke-width="8" stroke-linecap="round"/>
+                </mask>
+              </defs>
+              <g fill="none" stroke="black" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" mask="url(#skrt-pristresek)">
+                <path d="M8 24 32 12l24 12M14 21v31m36-31v31M22 41h20M23 33h17m-16 8v7m16-7v7"/>
+              </g>
+              <path d="M10 10l44 44" fill="none" stroke="black" stroke-width="3.5" stroke-linecap="round"/>
+            </svg>
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">Automat na jízdenky</th>
+          <td>
+            <svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 64 64" role="img" aria-label="Automat na jízdenky">
+              <g fill="none" stroke="black" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="16" y="9" width="32" height="46" rx="4"/>
+                <rect x="22" y="15" width="20" height="12" rx="2"/>
+                <path d="M23 34h7m9 0h2m-17 8h16m-14 0v7h12v-7m-6 2v3" />
+              </g>
+            </svg>
+          </td>
+          <td>
+            <svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 64 64" role="img" aria-label="Bez automatu na jízdenky">
+              <defs>
+                <mask id="skrt-automat" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+                  <rect width="64" height="64" fill="white"/>
+                  <path d="M10 10l44 44" stroke="black" stroke-width="8" stroke-linecap="round"/>
+                </mask>
+              </defs>
+              <g fill="none" stroke="black" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" mask="url(#skrt-automat)">
+                <rect x="16" y="9" width="32" height="46" rx="4"/>
+                <rect x="22" y="15" width="20" height="12" rx="2"/>
+                <path d="M23 34h7m9 0h2m-17 8h16m-14 0v7h12v-7m-6 2v3" />
+              </g>
+              <path d="M10 10l44 44" fill="none" stroke="black" stroke-width="3.5" stroke-linecap="round"/>
+            </svg>
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">Wi-Fi</th>
+          <td>
+            <svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 64 64" role="img" aria-label="Wi-Fi">
+              <g fill="none" stroke="black" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 24a34 34 0 0 1 46 0M16 32a24 24 0 0 1 32 0m-25 8a13 13 0 0 1 18 0"/>
+                <circle cx="32" cy="48" r="3" fill="black" stroke="none"/>
+              </g>
+            </svg>
+          </td>
+          <td>
+            <svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 64 64" role="img" aria-label="Bez Wi-Fi">
+              <defs>
+                <mask id="skrt-wifi" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+                  <rect width="64" height="64" fill="white"/>
+                  <path d="M10 10l44 44" stroke="black" stroke-width="8" stroke-linecap="round"/>
+                </mask>
+              </defs>
+              <g fill="none" stroke="black" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" mask="url(#skrt-wifi)">
+                <path d="M9 24a34 34 0 0 1 46 0M16 32a24 24 0 0 1 32 0m-25 8a13 13 0 0 1 18 0"/>
+                <circle cx="32" cy="48" r="3" fill="black" stroke="none"/>
+              </g>
+              <path d="M10 10l44 44" fill="none" stroke="black" stroke-width="3.5" stroke-linecap="round"/>
+            </svg>
+          </td>
+        </tr>
+        <tr>
+          <th scope="row">Zastávka na znamení</th>
+          <td>
+            <svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 64 64" role="img" aria-label="Zastávka na znamení">
+              <g fill="none" stroke="black" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 24a9 9 0 1 1 18 0m-19-9-3-3m13 1V9m10 6 3-3"/>
+                <path d="M23 52 16 42a3.5 3.5 0 0 1 5-4.8l6 5.3V25a3.5 3.5 0 0 1 7 0v10l10 2.5a5 5 0 0 1 3.5 5.5l-1.6 9z"/>
+              </g>
+            </svg>
+          </td>
+          <td>
+            <svg xmlns="http://www.w3.org/2000/svg" width="56" height="56" viewBox="0 0 64 64" role="img" aria-label="Zastávka bez režimu na znamení">
+              <defs>
+                <mask id="skrt-znameni" maskUnits="userSpaceOnUse" x="0" y="0" width="64" height="64">
+                  <rect width="64" height="64" fill="white"/>
+                  <path d="M10 10l44 44" stroke="black" stroke-width="8" stroke-linecap="round"/>
+                </mask>
+              </defs>
+              <g fill="none" stroke="black" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" mask="url(#skrt-znameni)">
+                <path d="M22 24a9 9 0 1 1 18 0m-19-9-3-3m13 1V9m10 6 3-3"/>
+                <path d="M23 52 16 42a3.5 3.5 0 0 1 5-4.8l6 5.3V25a3.5 3.5 0 0 1 7 0v10l10 2.5a5 5 0 0 1 3.5 5.5l-1.6 9z"/>
+              </g>
+              <path d="M10 10l44 44" fill="none" stroke="black" stroke-width="3.5" stroke-linecap="round"/>
+            </svg>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </main>
+</body>
+</html>

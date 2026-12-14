@@ -10,14 +10,15 @@ const map = {
   lines: [{ stops: [1, 2], points: [[1, 1], [2, 1]] }],
 };
 const route = (id, ids) => ({ id, stops: ids.map((n, i) => ({ ...stops[n - 1], position: i + 1 })) });
-const line = { id: 8, number: "D", color: "#9955FF", routes: [route(10, [1, 2]), route(11, [2, 1])] };
+const badge = { id: 8, number: "D", name: "Purple Line", color: "#9955FF" };
+const line = { ...badge, routes: [route(10, [1, 2]), route(11, [2, 1])] };
 
 test("live map preserves matching geometry, takes colours from API and removes deleted lines", () => {
   const result = liveNetwork(map, { stops, lines: [line] });
   assert.equal(result.routes.length, 1);
   assert.equal(result.routes[0].path, "M1,1 L2,1");
   assert.equal(result.routes[0].color, line.color);
-  assert.deepEqual(result.stops[0].lines, ["D"]);
+  assert.deepEqual(result.stops[0].lines, [badge]);
   const empty = liveNetwork(map, { stops, lines: [] });
   assert.deepEqual(empty.routes, []);
   assert.deepEqual(empty.stops[0].lines, []);
@@ -28,7 +29,7 @@ test("custom return paths add stops to both the campus map and schematic", () =>
   const result = liveNetwork(map, { stops, lines });
   assert.equal(result.routes.length, 2);
   assert.match(result.routes[1].path, /3\.000,1\.000/);
-  assert.deepEqual(result.stops[2].lines, ["D"]);
+  assert.deepEqual(result.stops[2].lines, [badge]);
   assert.equal(buildSchema(lines, stops).stops.length, 3);
 });
 

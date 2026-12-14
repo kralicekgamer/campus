@@ -118,8 +118,9 @@ export function buildSchema(lines, stops = [], measure = (s) => [...s].length * 
       seen.add(ids.join(","));
       seen.add(ids.reverse().join(","));
       const points = ordered.map((s) => {
+        const stop = byId.get(s.id) ?? s;
         if (!nodes.has(s.id)) nodes.set(s.id, {
-          id: s.id, name: s.name, origin: project(byId.get(s.id) ?? s), lines: [],
+          id: s.id, name: s.name, origin: project(stop), isOnRequest: stop.is_on_request === true, lines: [],
         });
         const node = nodes.get(s.id);
         if (!node.lines.includes(line)) node.lines.push(line);

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { getNetwork } from "../api";
 import { liveNetwork } from "./liveNetwork";
 import Buildings from "./Buildings";
@@ -9,6 +9,7 @@ import MapCanvas from "./MapCanvas";
 import Roads from "./Roads";
 import { buildLineRoutes } from "./roadRouting";
 import StopsLayer from "./StopsLayer";
+import StopPopup from "./StopPopup";
 import "./map.css";
 
 // Stromy jako jedna cesta z kroužků (stovky stromů = jeden prvek v DOM).
@@ -40,6 +41,10 @@ export default function CampusMap({ mapData = defaultMap, stopsOverride }) {
   const [selectedStop, setSelectedStop] = useState(null);
   const popupRef = useRef(null);
   const dotRef = useRef(null);
+  const closePopup = useCallback(() => {
+    dotRef.current?.parentElement?.focus();
+    setSelectedStop(null);
+  }, []);
 
   useLayoutEffect(() => {
     const popup = popupRef.current;
@@ -55,13 +60,15 @@ export default function CampusMap({ mapData = defaultMap, stopsOverride }) {
       const rightSpace = bounds.right - marker.right - gap - margin;
       const onRight = rightSpace >= leftSpace;
       const centerY = marker.top + marker.height / 2 - bounds.top;
-      popup.style.maxWidth = `${Math.max(0, leftSpace, rightSpace)}px`;
+      const sideSpace = Math.max(leftSpace, rightSpace);
+      popup.style.maxWidth = `${sideSpace >= 230 ? sideSpace : bounds.width - 2 * margin}px`;
       const { width, height } = popup.getBoundingClientRect();
       const x = onRight ? marker.right - bounds.left + gap : marker.left - bounds.left - gap - width;
       popup.style.left = `${Math.max(margin, Math.min(x, bounds.width - width - margin))}px`;
       popup.style.top = `${Math.max(margin, Math.min(centerY - height / 2, bounds.height - height - margin))}px`;
     };
     position();
+    popup.focus({ preventScroll: true });
     const resize = new ResizeObserver(position);
     resize.observe(mapElement);
     resize.observe(popup);
@@ -95,7 +102,7 @@ export default function CampusMap({ mapData = defaultMap, stopsOverride }) {
   useEffect(() => {
     if (!selectedStop) return undefined;
     const closeOnEscape = (event) => {
-      if (event.key === "Escape") setSelectedStop(null);
+      if (event.key === "Escape") closePopup();
     };
     const closeOutside = (event) => {
       if (!popupRef.current?.contains(event.target) && !event.target.closest(".map-stop")) {
@@ -108,7 +115,7 @@ export default function CampusMap({ mapData = defaultMap, stopsOverride }) {
       document.removeEventListener("click", closeOutside, true);
       window.removeEventListener("keydown", closeOnEscape);
     };
-  }, [selectedStop]);
+  }, [selectedStop, closePopup]);
 
   const content = {
     roads: <Roads roads={map.roads} />,
@@ -156,40 +163,16 @@ export default function CampusMap({ mapData = defaultMap, stopsOverride }) {
         </p>
       )}
       {selectedStop && visible.stops && (
-        <aside ref={popupRef} className="map-stop-popup" role="dialog" aria-label={`Informace o zastávce ${selectedStop.name}`}>
-          <button
-            className="map-stop-popup__close"
-            type="button"
-            aria-label="Zavřít informace o zastávce"
-            onClick={() => setSelectedStop(null)}
-          >
-            Zavřít
-          </button>
-          <p className="map-stop-popup__eyebrow">Zastávka</p>
-          <h2>{selectedStop.name}</h2>
-          {selectedStop.lines?.length > 0 && (
-            <p className="map-stop-popup__lines">
-              Linky: {Array.isArray(selectedStop.lines) ? selectedStop.lines.join(", ") : selectedStop.lines}
-            </p>
-          )}
-          <dl>
-            {[
-              ["wheelchair_accessible", "Bezbariérový přístup"],
-              ["has_shelter", "Přístřešek"],
-              ["has_bench", "Lavička"],
-              ["has_ticket_machine", "Automat na jízdenky"],
-              ["has_display", "Odjezdový panel"],
-              ["has_wifi", "Wi-Fi"],
-              ["is_on_request", "Zastávka na znamení"],
-            ].filter(([key]) => selectedStop[key] !== undefined && selectedStop[key] !== null)
-              .map(([key, label]) => (
-                <div key={key}>
-                  <dt>{label}</dt>
-                  <dd>{selectedStop[key] ? "Ano" : "Ne"}</dd>
-                </div>
-              ))}
-          </dl>
-        </aside>
+        <StopPopup
+          key={selectedStop.id}
+          stop={selectedStop}
+          lines={stopsOverride
+            ? map.lines.filter((line) => selectedStop.lines?.includes(line.number))
+            : selectedStop.lines}
+          preview={Boolean(stopsOverride)}
+          popupRef={popupRef}
+          onClose={closePopup}
+        />
       )}
       <LayerControl layers={LAYERS} visible={visible} onToggle={toggle} />
     </div>

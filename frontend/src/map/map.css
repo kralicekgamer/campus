@@ -69,7 +69,7 @@
   stroke-linejoin: round;
 }
 
-/* Zastávky: bílý kroužek v barvě brandu s názvem; fokus z klávesnice = zelená (#91F5AD), hover záměrně bez barvy */
+/* Zastávky: bílá výplň, modrý obrys a zelený fokus z klávesnice. */
 .map-stop {
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
@@ -104,8 +104,7 @@
 .map-stop-popup {
   position: absolute;
   z-index: 3;
-  width: 340px;
-  container-type: inline-size;
+  width: 310px;
   overflow-wrap: anywhere;
   max-height: min(60%, 420px);
   overflow: auto;
@@ -117,9 +116,18 @@
   color: #1a1a1a;
 }
 
+.map-stop-popup__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.map-stop-popup:focus {
+  outline: none;
+}
+
 .map-stop-popup__close {
-  float: right;
-  margin: 0 0 8px 12px;
   border: 0;
   border-radius: 999px;
   padding: 6px 10px;
@@ -129,56 +137,75 @@
   cursor: pointer;
 }
 
-.map-stop-popup__close:focus-visible {
+.map-stop-popup__close:focus-visible,
+.map-stop-popup a:focus-visible {
   outline: 3px solid #91f5ad;
   outline-offset: 2px;
 }
 
-.map-stop-popup__eyebrow {
-  margin: 0 0 2px;
-  color: #0070bb;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
 .map-stop-popup h2 {
-  margin: 0 0 6px;
+  margin: 0;
   color: #0257a5;
   font-size: 1.25rem;
 }
 
-.map-stop-popup__lines {
-  margin: 0 0 12px;
-  color: #5c5c5c;
-  font-weight: 600;
+.map-stop-popup__on-request {
+  width: 1.4em;
+  height: 1.4em;
+  margin-inline-start: 4px;
+  vertical-align: middle;
+  color: var(--warning-red);
 }
 
-.map-stop-popup dl {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 7px 14px;
-  margin: 0;
-}
-
-.map-stop-popup dl div {
+.map-stop-popup__lines,
+.map-stop-popup__features {
   display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  border-top: 1px solid #edf0f2;
-  padding-top: 6px;
-  font-size: 0.88rem;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
 }
 
-.map-stop-popup dt {
-  color: #5c5c5c;
+.map-stop-popup__lines a {
+  display: block;
+  border-radius: 50%;
 }
 
-.map-stop-popup dd {
-  margin: 0;
-  color: #1a1a1a;
-  font-weight: 600;
+.map-stop-popup h2 a,
+.map-stop-popup__lines a {
+  text-decoration: none;
+}
+
+.map-stop-popup__lines .line-card__number {
+  width: 40px;
+  height: 40px;
+  font-size: 1.1rem;
+  line-height: 1;
+}
+
+.map-stop-popup__features {
+  padding-top: 10px;
+  border-top: 1px solid #e1e6ea;
+}
+
+.map-stop-popup__features li {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background: #f0f4f7;
+  color: #687783;
+}
+
+.map-stop-popup__features .map-stop-popup__feature--available {
+  color: var(--tda-blue-dark);
+}
+
+.map-stop-popup__features svg {
+  width: 26px;
+  height: 26px;
 }
 
 /* Hláška o načítání / chybě zastávek nahoře uprostřed */
@@ -296,12 +323,5 @@
 
   .map-stop-popup {
     padding: 14px 16px;
-  }
-}
-
-@container (max-width: 290px) {
-  .map-stop-popup dl {
-    grid-template-columns: 1fr;
-    gap: 4px;
   }
 }

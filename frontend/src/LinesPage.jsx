@@ -66,10 +66,7 @@ export default function LinesPage() {
           </ul>
 
           <section className="network" aria-labelledby="network-title">
-            <div className="network__head">
-              <h2 id="network-title">Schéma sítě</h2>
-              <p className="network__hint">V legendě zvýrazníte linku. Kliknutím na zastávku otevřete její detail.</p>
-            </div>
+            <h2 id="network-title" className="network__title">Schéma sítě</h2>
             <NetworkMap
               lineDetails={lines}
               stops={network.stops}

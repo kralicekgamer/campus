@@ -4,18 +4,26 @@ import { buildSchema, lineHref } from "./networkSchema";
 function Station({ stop, activeId }) {
   const active = stop.lines.some((l) => l.id === activeId);
   const transfer = stop.isTransfer;
+  const outlined = stop.isOnRequest && !transfer;
   const radius = transfer ? 15 : 9;
+  const lineColor = stop.lines[0].color;
+  const requestLabel = stop.isOnRequest ? ", zastávka na znamení" : "";
   const label = stop.label;
   return (
     <a
       href={`/stops/${stop.id}`}
-      aria-label={`${stop.name}, linky ${stop.lines.map((l) => l.number).join(", ")}`}
+      aria-label={`${stop.name}${requestLabel}, linky ${stop.lines.map((l) => l.number).join(", ")}`}
       className={`network-map__stop${transfer ? " is-transfer" : ""}${active ? " on-active" : ""}`}
       transform={`translate(${stop.x} ${stop.y})`}
     >
       <circle r={radius + 5} fill="transparent" className="network-map__target" />
       {label.leader && <line x2={label.x - stop.x} y2={label.y - stop.y} stroke="#839db4" strokeWidth="1.5" />}
-      <circle r={radius} fill={transfer ? "white" : stop.lines[0].color} />
+      <circle
+        r={outlined ? radius - 2 : radius}
+        fill={transfer || outlined ? "white" : lineColor}
+        stroke={outlined ? lineColor : undefined}
+        strokeWidth={outlined ? 4 : undefined}
+      />
       {transfer && stop.lines.map((line, i) => (
         <circle key={line.id} r="12" fill="none" stroke={line.color} strokeWidth="6"
           pathLength={stop.lines.length} strokeDasharray={`1 ${stop.lines.length - 1}`}
@@ -72,7 +80,7 @@ export default function NetworkMap({ lineDetails, stops, activeId, pinnedId, onH
           {schema.stops.map((stop) => <Station key={stop.id} stop={stop} activeId={activeId} />)}
         </svg>
       </div>
-      <div className="network__legend" role="group" aria-label="Zvýraznit linku na schématu">
+      <div className="network__legend" role="group" aria-label="Legenda schématu sítě">
         {lines.map((line) => (
           <button type="button" key={line.id} aria-pressed={pinnedId === line.id}
             onMouseEnter={() => onHover(line.id)} onMouseLeave={() => onHover(null)}
@@ -82,6 +90,9 @@ export default function NetworkMap({ lineDetails, stops, activeId, pinnedId, onH
         ))}
         {schema.stops.some((s) => s.isTransfer) && (
           <span><i className="network__legend-transfer" />Přestupní stanice</span>
+        )}
+        {schema.stops.some((s) => s.isOnRequest && !s.isTransfer) && (
+          <span><i className="network__legend-on-request" aria-hidden="true" />Zastávka na znamení</span>
         )}
       </div>
     </>

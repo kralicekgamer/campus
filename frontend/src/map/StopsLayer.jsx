@@ -16,7 +16,7 @@ export default function StopsLayer({ stops, transform, selectedStopId, selectedD
         tabIndex={0}
         aria-haspopup="dialog"
         aria-expanded={String(selectedStopId === stop.id)}
-        aria-label={`Zastávka ${stop.name}`}
+        aria-label={`Zastávka ${stop.name}${stop.is_on_request ? " (na znamení)" : ""}`}
         onMouseDown={(event) => event.preventDefault()}
         onClick={() => onStopClick(stop)}
         onKeyDown={(e) => {
@@ -26,7 +26,11 @@ export default function StopsLayer({ stops, transform, selectedStopId, selectedD
           }
         }}
       >
-        <circle ref={selectedStopId === stop.id ? selectedDotRef : null} className="map-stop__dot" r="0.32" />
+        <circle
+          ref={selectedStopId === stop.id ? selectedDotRef : null}
+          className="map-stop__dot"
+          r="0.32"
+        />
         <text className="map-stop__label" x="0.5" y="-0.4">
           {stop.name}
         </text>

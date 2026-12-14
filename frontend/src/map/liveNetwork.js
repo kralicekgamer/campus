@@ -10,12 +10,12 @@ export function liveNetwork(map, network) {
   const lines = [];
   for (const line of network.lines) {
     const seen = new Set();
+    const servedStops = new Set();
+    const { id, number, name, color } = line;
+    const badge = { id, number, name, color };
     for (const route of line.routes) {
       const ids = orderedStops(route).map((s) => s.id);
-      for (const id of ids) {
-        const stop = byId.get(id);
-        if (stop && !stop.lines.includes(line.number)) stop.lines.push(line.number);
-      }
+      for (const stopId of ids) servedStops.add(stopId);
       if (seen.has(ids.join(","))) continue;
       seen.add(ids.join(","));
       seen.add([...ids].reverse().join(","));
@@ -28,6 +28,7 @@ export function liveNetwork(map, network) {
         }));
       lines.push({ ...line, routeId: route.id, stops: ids, points: stored?.points });
     }
+    for (const stopId of servedStops) byId.get(stopId)?.lines.push(badge);
   }
   return { stops, routes: buildLineRoutes({ ...map, stops: located, lines }) };
 }

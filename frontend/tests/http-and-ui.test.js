@@ -12,8 +12,20 @@ const server = await createServer({
 after(() => server.close());
 
 const api = await server.ssrLoadModule("/src/api.js");
+const { SiteHeader } = await server.ssrLoadModule("/src/Layout.jsx");
+const { default: NetworkMap } = await server.ssrLoadModule("/src/NetworkMap.jsx");
 const { default: RouteDiagram } = await server.ssrLoadModule("/src/RouteDiagram.jsx");
 const { default: StopImage } = await server.ssrLoadModule("/src/StopImage.jsx");
+const { default: StopPopup } = await server.ssrLoadModule("/src/map/StopPopup.jsx");
+const { default: StopsLayer } = await server.ssrLoadModule("/src/map/StopsLayer.jsx");
+
+test("tlačítko menu odkazuje na sbalenou navigaci se všemi hlavními odkazy", () => {
+  const html = renderToStaticMarkup(createElement(SiteHeader));
+  assert.match(html, /<button[^>]+aria-label="Menu" aria-controls="site-navigation" aria-expanded="false"/);
+  const navigation = html.match(/<nav id="site-navigation"[^>]*>(.*?)<\/nav>/)?.[1];
+  assert.ok(navigation);
+  assert.deepEqual([...navigation.matchAll(/href="([^"]+)"/g)].map((match) => match[1]), ["/stops", "/linky", "/mapa"]);
+});
 
 test("síť a detaily se čtou ze správných cest pod /api", async (t) => {
   const cases = [
@@ -58,7 +70,38 @@ test("detail zastávky a snapshot odmítnou chybové HTTP odpovědi", async (t) 
   await assert.rejects(api.getNetwork(), /HTTP 503/);
 });
 
-test("diagram vykreslí zastávky okruhu v pořadí a odkáže na přestup podle ID", () => {
+test("schéma sítě vykreslí zastávky na znamení a přestupní stanice s bílým středem", () => {
+  const stops = [
+    { id: 7, name: "Pixel Park", x: 10, y: 10, is_on_request: false },
+    { id: 9, name: "Stack Garden", x: 20, y: 10, is_on_request: true },
+    { id: 15, name: "Ada Exchange", x: 30, y: 10, is_on_request: true },
+    { id: 16, name: "Kernel Hub", x: 40, y: 10, is_on_request: false },
+  ];
+  const routeStops = stops.map(({ id, name }, index) => ({ id, name, position: index + 1 }));
+  const html = renderToStaticMarkup(createElement(NetworkMap, {
+    stops,
+    lineDetails: [
+      { id: 42, number: "A", name: "Green Line", color: "#00AA60", routes: [{ stops: routeStops }] },
+      { id: 43, number: "B", name: "Yellow Line", color: "#F4D443", routes: [{ stops: routeStops.slice(-2) }] },
+    ],
+  }));
+
+  const stations = new Map([...html.matchAll(/<a href="\/stops\/(\d+)"[^]*?<\/a>/g)]
+    .map(([station, id]) => [id, station]));
+  assert.match(stations.get("7"), /<circle r="9" fill="#00AA60"><\/circle>/);
+  assert.match(stations.get("9"), /aria-label="Stack Garden, zastávka na znamení, linky A"/);
+  assert.match(stations.get("9"), /<circle r="7" fill="white" stroke="#00AA60" stroke-width="4">/);
+  assert.match(stations.get("15"), /aria-label="Ada Exchange, zastávka na znamení, linky A, B"/);
+  assert.match(stations.get("15"), /<circle r="15" fill="white">/);
+  assert.match(stations.get("15"), /<circle r="12" fill="none" stroke="#00AA60"/);
+  assert.match(stations.get("15"), /<circle r="12" fill="none" stroke="#F4D443"/);
+  assert.match(stations.get("16"), /<circle r="15" fill="white">/);
+  assert.match(stations.get("16"), /<circle r="12" fill="none" stroke="#00AA60" stroke-width="6"/);
+  assert.match(stations.get("16"), /<circle r="12" fill="none" stroke="#F4D443" stroke-width="6"/);
+  assert.match(html, /<i class="network__legend-on-request" aria-hidden="true"><\/i>Zastávka na znamení/);
+});
+
+test("diagram zachová pořadí okruhu a přiřadí odkaz na návaznou linku ke správné zastávce", () => {
   const html = renderToStaticMarkup(createElement(RouteDiagram, {
     line: { color: "#123456" },
     stops: [
@@ -71,8 +114,9 @@ test("diagram vykreslí zastávky okruhu v pořadí a odkáže na přestup podle
 
   const stopLinks = [...html.matchAll(/href="\/stops\/(\d+)"/g)].map((match) => match[1]);
   assert.deepEqual(stopLinks, ["7", "9", "7"]);
-  assert.match(html, /aria-label="Přestup na zastávce Middle"/);
-  assert.match(html, /href="\/linky\/42"[^>]+aria-label="Přestup na linku B: Blue Line"/);
+  assert.match(html, /href="\/stops\/9">Middle<\/a><ul class="route-diagram__transfers" aria-label="Návazné linky na zastávce Middle"/);
+  assert.match(html, /href="\/linky\/42"[^>]+aria-label="Linka B: Blue Line">B<\/a>/);
+  assert.match(html, /class="route-diagram__transfer-label" aria-hidden="true">Přestup<\/span>/);
 });
 
 test("náhled zastávky má přístupný popis a chybějící URL zobrazí znak", () => {
@@ -84,6 +128,46 @@ test("náhled zastávky má přístupný popis a chybějící URL zobrazí znak"
     stop: { name: "West Gate", image_url: null },
   }));
   assert.match(placeholder, /src="\/brand\/crest-white\.svg"[^>]*alt=""/);
+});
+
+test("mapa vykreslí stejnou značku pro všechny zastávky s polohou", () => {
+  const html = renderToStaticMarkup(createElement(StopsLayer, {
+    transform: { scale: 1, offset: { x: 0, y: 0 } },
+    stops: [
+      { id: 1, name: "Pixel Park", x: 1, y: 2, is_on_request: false },
+      { id: 2, name: "Stack Garden", x: 3, y: 4, is_on_request: true },
+      { id: 3, name: "Bez polohy", x: null, y: 5, is_on_request: true },
+    ],
+  }));
+
+  assert.match(html, /aria-label="Zastávka Pixel Park"><circle class="map-stop__dot"/);
+  assert.match(html, /aria-label="Zastávka Stack Garden \(na znamení\)"><circle class="map-stop__dot"/);
+  assert.doesNotMatch(html, /Bez polohy/);
+});
+
+test("okno zastávky odkazuje podle ID a rozlišuje dostupné, chybějící a neznámé vybavení", () => {
+  const props = {
+    stop: { id: 17, name: "Pixel Park", has_wifi: false, has_shelter: true, has_display: null, is_on_request: false },
+    lines: [{ id: 42, number: "A", name: "Green Line", color: "#00AA60" }],
+  };
+  const html = renderToStaticMarkup(createElement(StopPopup, props));
+  assert.match(html, /href="\/stops\/17">Pixel Park<\/a>/);
+  assert.match(html, /href="\/linky\/42" aria-label="Linka A: Green Line"/);
+  assert.match(html, /<li title="Přístřešek: ano" class="map-stop-popup__feature--available">/);
+  assert.match(html, /<li title="Wi-Fi: ne">/);
+  assert.equal((html.match(/<mask\b/g) ?? []).length, 1);
+  assert.doesNotMatch(html, /Odjezdový panel/);
+  assert.doesNotMatch(html, /Zastávka na znamení/);
+
+  const onRequest = renderToStaticMarkup(createElement(StopPopup, {
+    ...props, stop: { ...props.stop, is_on_request: true },
+  }));
+  assert.match(onRequest, /Pixel Park<\/a><svg class="map-stop-popup__on-request"[^>]+aria-label="Zastávka na znamení"/);
+  assert.equal((onRequest.match(/<mask\b/g) ?? []).length, 1);
+
+  const preview = renderToStaticMarkup(createElement(StopPopup, { ...props, preview: true }));
+  assert.match(preview, /aria-label="Linka A"/);
+  assert.doesNotMatch(preview, /href=/);
 });
 
 test("vývojový generátor vrátí mapu pro platný seed a odmítne chybný požadavek", async () => {
