@@ -858,7 +858,7 @@ a.line-card:focus-visible {
 
 .network-map__halo {
   fill: none;
-  stroke: white;
+  stroke: transparent;
   stroke-width: 17;
   stroke-linecap: round;
   stroke-linejoin: round;
