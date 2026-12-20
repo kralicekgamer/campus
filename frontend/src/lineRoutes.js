@@ -20,3 +20,18 @@ export function transferLines(stopLines, currentLineId) {
     .filter((line) => String(line.id) !== String(currentLineId))
     .sort((a, b) => String(a.number).localeCompare(String(b.number), "cs", { numeric: true }));
 }
+
+// Stops served by two or more lines (from GET /v1/network), busiest first, each with its lines.
+export function transferStops(network, limit = Infinity) {
+  const linesByStop = new Map();
+  for (const line of network?.lines ?? []) {
+    for (const id of routeStopIds(line.routes)) {
+      linesByStop.set(id, [...(linesByStop.get(id) ?? []), line]);
+    }
+  }
+  return (network?.stops ?? [])
+    .map((stop) => ({ ...stop, lines: linesByStop.get(stop.id) ?? [] }))
+    .filter((stop) => stop.lines.length >= 2)
+    .sort((a, b) => b.lines.length - a.lines.length || a.name.localeCompare(b.name, "cs"))
+    .slice(0, limit);
+}
