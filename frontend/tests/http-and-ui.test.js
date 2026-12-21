@@ -217,14 +217,20 @@ function tripHtml(now, search = "") {
   return renderToStaticMarkup(createElement(TripDetails, { trip, now, search }));
 }
 
-test("Odkaz z tabule vrací na zastávku a bez rozbalení ukazuje polohu před nástupem", () => {
+test("Před příjezdem je poloha skrytá s předchozími zastávkami", () => {
   const html = tripHtml(1432, "?zastavka=81&odjezd=23:56");
   assert.match(html, /class="back-link" href="\/stops\/81"/);
   assert.match(html, /class="boarding"><a[^>]+href="\/stops\/81"/);
-  assert.match(html, /class="journey-marker"/);
-  assert.match(html, /odhad podle jízdního řádu/);
-  assert.deepEqual([...html.matchAll(/class="journey-grid" href="\/stops\/(\d+)"/g)].map(m => m[1]), ["80","81","82"]);
+  assert.doesNotMatch(html, /journey-marker|odhad podle jízdního řádu/);
+  assert.match(html, /Zobrazit předchozí zastávky/);
+  assert.deepEqual([...html.matchAll(/class="journey-grid" href="\/stops\/(\d+)"/g)].map(m => m[1]), ["81","82"]);
   assert.match(html, /00:04.*⁺¹/);
+});
+
+test("Od okamžiku příjezdu je značka viditelná přímo na vybrané zastávce", () => {
+  const html = tripHtml(1435, "?zastavka=81&odjezd=23:56");
+  assert.match(html, /class="boarding">.*class="journey-marker"/);
+  assert.match(html, /odhad podle jízdního řádu/);
 });
 
 test("Po odjezdu zůstane značka viditelná a skrývají se jen dřívější zastávky", () => {

@@ -86,7 +86,7 @@ Na výchozí síti začni na `/stops` a vyzkoušej následující cestu při š�
 
 1. Vyhledej „Ada Exchange“, obnov stránku a ověř zachování dotazu. Vyzkoušej i text bez výsledku.
 2. Otevři zastávku, načti předchozí a další odjezdy. Žádný spoj tady nesmí zobrazovat svůj poslední výskyt. Klikni na odjezd, obnov detail a zkontroluj návrat na stejnou zastávku.
-3. Pro kontrolu odhadu otevři `/spoje/302001?zastavka=8&odjezd=15:46` s časem 15:43, 15:46 a 15:49 v Praze. Značka musí být vidět i se sbalenou trasou. V minutě odjezdu má být na kolečku Kernel Hub. Ověř rozbalení a opětovné sbalení.
+3. Pro kontrolu odhadu otevři `/spoje/302001?zastavka=8&odjezd=15:46` s časem 15:43, 15:46 a 15:49 v Praze. V 15:43 má být značka vidět pouze po rozbalení. V 15:46 má být na kolečku Kernel Hub a v 15:49 na dalším úseku i se sbalenou trasou. Ověř rozbalení a opětovné sbalení.
 4. U `/spoje/301007` zkontroluj následující den a návrat na linku. U chybného ID ověř srozumitelnou chybu. Na `/mapa` má být přepínač vozidel nedostupný.
 
 <a id="izolovany-beh"></a>

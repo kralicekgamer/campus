@@ -116,8 +116,8 @@ export function TripDetails({ trip, now, search }) {
   const boarding = boardingIndex(stops, new URLSearchParams(search));
   const originStop = stops[boarding]?.stop;
   const progress = estimate(stops, now);
-  // Keep the selected stop and the segment containing the vehicle visible together.
-  const first = boarding < 0 ? (progress?.index ?? 0) : Math.min(boarding, progress?.index ?? boarding);
+  const first = boarding < 0 ? (progress?.index ?? 0) : boarding;
+  const visibleFrom = expanded ? 0 : first;
   return (
     <Layout>
       <a
@@ -151,7 +151,7 @@ export function TripDetails({ trip, now, search }) {
         </div>
         <ol id="trip-stops">
           {stops.map((s, i) => {
-            if (!expanded && i < first) return null;
+            if (i < visibleFrom) return null;
             return (
               <li key={s.stop_order} className={i === boarding ? "boarding" : ""}>
                 <a className="journey-grid" href={`/stops/${s.stop.id}`}>
@@ -183,7 +183,7 @@ export function TripDetails({ trip, now, search }) {
             );
           })}
         </ol>
-        {progress && (
+        {progress && progress.index >= visibleFrom && (
           <small className="journey-estimate">Poloha autobusu je odhad podle jízdního řádu.</small>
         )}
         {trip.stops.at(-1).arrival_day_offset > 0 && <p>⁺¹ Následující den</p>}
