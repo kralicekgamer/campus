@@ -1,3 +1,4 @@
+import { TripPage } from "./Timetable";
 import React, { Suspense, lazy } from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
@@ -19,6 +20,8 @@ function Page() {
     return <Suspense fallback={<p className="map-preview-loading">Načítám mapové náhledy…</p>}><MapPreviewPage /></Suspense>;
   }
   if (path === "/mapa") return <MapPage />;
+  const trip = path.match(/^\/spoje\/(\d+)$/);
+  if (trip) return <TripPage id={trip[1]} />;
   const lineDetail = path.match(/^\/linky\/(\d+)$/);
   if (lineDetail) return <LineDetailPage id={lineDetail[1]} />;
   const detail = path.match(/^\/stops\/(\d+)$/);

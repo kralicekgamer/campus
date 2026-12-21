@@ -19,6 +19,9 @@ const { default: StopImage } = await server.ssrLoadModule("/src/StopImage.jsx");
 const { default: StopPopup } = await server.ssrLoadModule("/src/map/StopPopup.jsx");
 const { default: StopsLayer } = await server.ssrLoadModule("/src/map/StopsLayer.jsx");
 
+const { TripDetails } = await server.ssrLoadModule("/src/Timetable.jsx");
+const { default: LayerControl } = await server.ssrLoadModule("/src/map/LayerControl.jsx");
+
 test("tlačítko menu odkazuje na sbalenou navigaci se všemi hlavními odkazy", () => {
   const html = renderToStaticMarkup(createElement(SiteHeader));
   assert.match(html, /<button[^>]+aria-label="Menu" aria-controls="site-navigation" aria-expanded="false"/);
@@ -29,6 +32,10 @@ test("tlačítko menu odkazuje na sbalenou navigaci se všemi hlavními odkazy",
 
 test("síť a detaily se čtou ze správných cest pod /api", async (t) => {
   const cases = [
+    [api.timetable, ["lines/7/trips"], "/api/v1/lines/7/trips", []],
+    [api.timetable, ["stops/7/departures"], "/api/v1/stops/7/departures", []],
+    [api.timetable, ["trips/7"], "/api/v1/trips/7", { id: 7 }],
+    [api.timetable, ["vehicles/active"], "/api/v1/vehicles/active", { vehicles: [] }],
     [api.getTeam, [], "/api/team", { name: "Kernel Panic", members: [] }],
     [api.getNetwork, [], "/api/v1/network", { stops: [], lines: [] }],
     [api.getStops, [], "/api/v1/stops", []],
@@ -194,4 +201,58 @@ test("vývojový generátor vrátí mapu pro platný seed a odmítne chybný po�
   const map = JSON.parse(response.body);
   assert.equal(map.seed, 123);
   assert.ok(map.roads.length > 0);
+});
+
+function tripHtml(now, search = "") {
+  const trip = {
+    id: 700, route_id: 42, line: { id: 17, number: "A", color: "#123456" },
+    destination: { name: "Cíl" },
+    stops: ["Start", "Přestup", "Cíl"].map((name, i) => ({
+      stop: { id: 80 + i, name }, stop_order: i + 1,
+      arrival_time: ["23:50", "23:55", "00:04"][i],
+      departure_time: ["23:50", "23:56", "00:04"][i],
+      arrival_day_offset: Number(i === 2), departure_day_offset: Number(i === 2),
+    })),
+  };
+  return renderToStaticMarkup(createElement(TripDetails, { trip, now, search }));
+}
+
+test("Odkaz z tabule vrací na zastávku a bez rozbalení ukazuje polohu před nástupem", () => {
+  const html = tripHtml(1432, "?zastavka=81&odjezd=23:56");
+  assert.match(html, /class="back-link" href="\/stops\/81"/);
+  assert.match(html, /class="boarding"><a[^>]+href="\/stops\/81"/);
+  assert.match(html, /class="journey-marker"/);
+  assert.match(html, /odhad podle jízdního řádu/);
+  assert.deepEqual([...html.matchAll(/class="journey-grid" href="\/stops\/(\d+)"/g)].map(m => m[1]), ["80","81","82"]);
+  assert.match(html, /00:04.*⁺¹/);
+});
+
+test("Po odjezdu zůstane značka viditelná a skrývají se jen dřívější zastávky", () => {
+  const html = tripHtml(1, "?zastavka=81&odjezd=23:56");
+  assert.match(html, /Zobrazit předchozí zastávky/);
+  assert.doesNotMatch(html, /href="\/stops\/80"/);
+  assert.match(html, /class="journey-marker"/);
+});
+
+test("Přímý odkaz i neplatný nástup vrací na správnou trasu podle databázového ID", () => {
+  for (const search of ["", "?zastavka=999", "?zastavka=81&odjezd=07:00"]) {
+    const html = tripHtml(600, search);
+    assert.match(html, /href="\/linky\/17\?smer=42"/);
+    assert.doesNotMatch(html, /journey-marker|class="boarding"/);
+  }
+});
+
+test("Neaktivní vrstva vozidel je označená a nelze ji zapnout", () => {
+  const html = renderToStaticMarkup(createElement(LayerControl, {
+    layers: [{ id: "vehicles", label: "Vozidla", mock: true }], visible: { vehicles: false },
+  }));
+  assert.match(html, /<input[^>]*disabled/);
+  assert.match(html, /připravujeme/);
+});
+
+test("Jízdní řád rozlišuje nenalezený spoj a nedostupnou službu", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch", async () => new Response(null, {status:404}));
+  await assert.rejects(api.timetable("trips/12"), /nenalezen/);
+  fetch.mock.mockImplementation(async () => new Response(null, {status:503}));
+  await assert.rejects(api.timetable("trips/12"), /nepodařilo načíst/);
 });

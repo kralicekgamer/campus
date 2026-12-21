@@ -8,6 +8,7 @@ export default function LayerControl({ layers, visible, onToggle }) {
           <input
             type="checkbox"
             role="switch"
+            disabled={layer.mock}
             checked={visible[layer.id]}
             onChange={() => onToggle(layer.id)}
           />

@@ -31,6 +31,7 @@ class TeamMember(models.Model):
 
 class NetworkState(models.Model):
     initialized = models.BooleanField(default=False)
+    timetable_initialized = models.BooleanField(default=False)
 
 
 class Stop(models.Model):
@@ -125,3 +126,43 @@ class RouteStop(models.Model):
 
     def __str__(self):
         return f"{self.route} #{self.position}: {self.stop.name}"
+
+
+class Vehicle(models.Model):
+    code = models.CharField(max_length=8, unique=True)
+
+
+class Trip(models.Model):
+    route = models.ForeignKey(Route, related_name="trips", on_delete=models.CASCADE)
+    vehicle = models.ForeignKey(Vehicle, on_delete=models.CASCADE)
+    source_trip_id = models.CharField(max_length=64, unique=True, null=True)
+    is_generated = models.BooleanField(default=False)
+
+
+class StopTime(models.Model):
+    trip = models.ForeignKey(Trip, related_name="times", on_delete=models.CASCADE)
+    route_stop = models.ForeignKey(RouteStop, on_delete=models.CASCADE)
+    arrival_time = models.PositiveSmallIntegerField()
+    departure_time = models.PositiveSmallIntegerField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["trip", "route_stop"], name="unique_trip_stop"),
+            models.CheckConstraint(condition=models.Q(arrival_time__lte=models.F("departure_time"),
+                                                      departure_time__lt=2880), name="valid_stop_times"),
+        ]
+
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        try:
+            trip = self.trip
+            stop = self.route_stop
+        except (Trip.DoesNotExist, RouteStop.DoesNotExist):
+            # full_clean() reports missing or unknown foreign keys on their fields.
+            return
+        if trip.route_id != stop.route_id:
+            raise ValidationError({"route_stop": "Zastávka nepatří na trasu spoje."})
+
+    def save(self, *args, **kwargs):
+        self.clean()
+        return super().save(*args, **kwargs)

@@ -39,3 +39,15 @@ test("moving or clearing coordinates invalidates stored geometry", () => {
   moved[0].x = null;
   assert.equal(liveNetwork(map, { stops: moved, lines: [line] }).routes.length, 0);
 });
+
+test("Výpadek polohy nespojí nesousední zastávky přes chybějící úsek", () => {
+  const network = {
+    stops: [stops[0], stops[1], { ...stops[2], x: null, y: null }],
+    lines: [{ ...line, routes: [route(12, [1, 2, 3, 1])] }],
+  };
+  const [drawn] = liveNetwork(map, network).routes;
+  assert.equal(drawn.routeId, 12);
+  assert.equal(drawn.sections.length, 3);
+  assert.ok(drawn.sections[0].length >= 2);
+  assert.deepEqual(drawn.sections.slice(1), [[], []]);
+});

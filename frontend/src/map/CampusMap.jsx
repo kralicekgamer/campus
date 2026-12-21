@@ -13,7 +13,7 @@ import StopPopup from "./StopPopup";
 import "./map.css";
 
 // Stromy jako jedna cesta z kroužků (stovky stromů = jeden prvek v DOM).
-// Vrstvy v pořadí vykreslení (spodní první). mock = zatím jen přepínač bez dat ("připravujeme").
+// Vrstvy v pořadí vykreslení (spodní první).
 const LAYERS = [
   { id: "roads", label: "Silnice" },
   { id: "buildings", label: "Budovy" },
@@ -33,7 +33,7 @@ export default function CampusMap({ mapData = defaultMap, stopsOverride }) {
   const previewRoutes = useMemo(() => stopsOverride ? buildLineRoutes(map) : [], [map, stopsOverride]);
   const treesPath = map.trees.map(([x, y, r]) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`).join("");
   const { size } = map;
-  const [visible, setVisible] = useState(() => Object.fromEntries(LAYERS.map((l) => [l.id, true])));
+  const [visible, setVisible] = useState(() => Object.fromEntries(LAYERS.map((l) => [l.id, !l.mock])));
   const toggle = (id) => setVisible((v) => ({ ...v, [id]: !v[id] }));
   const [stops, setStops] = useState(() => stopsOverride
     ? { status: "ready", data: stopsOverride, error: "" }
@@ -153,7 +153,7 @@ export default function CampusMap({ mapData = defaultMap, stopsOverride }) {
         {/* Vrstva zůstává v DOM, jen se skryje (rychlé zapnutí zpět). */}
         {LAYERS.map((l) => (
           <g key={l.id} className={`map-layer map-layer--${l.id}`} display={visible[l.id] ? undefined : "none"}>
-            {content[l.id] /* mock vrstvy zatím nemají obsah */}
+            {content[l.id]}
           </g>
         ))}
       </MapCanvas>

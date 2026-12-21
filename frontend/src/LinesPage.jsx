@@ -31,7 +31,6 @@ export default function LinesPage() {
 
   return (
     <Layout>
-      <p className="eyebrow">Dopravní systém kampusu</p>
       <h1 className="page-title">Linky</h1>
 
       {error ? (

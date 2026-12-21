@@ -1,6 +1,6 @@
 # Think different Academy — Campus
 
-Web fiktivního kampusu od týmu Kernel Panic. Zobrazuje zastávky, linky, přestupy, schéma sítě a interaktivní mapu kampusu.
+Web fiktivního kampusu od týmu Kernel Panic. Zobrazuje zastávky, linky, přestupy, odjezdy, jízdní řády jednotlivých spojů a interaktivní mapu kampusu.
 
 ## Rychlý start
 

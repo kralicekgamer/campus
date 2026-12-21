@@ -18,6 +18,7 @@ flowchart TD
 | --- | --- |
 | Vstup a URL webu | `frontend/src/main.jsx` vybírá stránku podle `pathname`. Neznámá cesta zobrazí úvod. |
 | Stránky, navigace a data | `*Page.jsx`, `Layout.jsx`, `api.js`, `search.js`. |
+| Odjezdy a detail spoje | `StopDetailPage.jsx`, `Timetable.jsx`, `departures.js`, `tripProgress.js`, `backend/products/timetable.py` |
 | Schéma a průběh linky | `NetworkMap.jsx` s `networkSchema.js`, `RouteDiagram.jsx` s `lineRoutes.js`. |
 | Mapa a ovládání | `map/CampusMap.jsx`, `MapCanvas.jsx`, komponenty vrstev a `viewBox.js`. |
 | Integrace mapy se sítí | `map/liveNetwork.js` a `map/roadRouting.js`. |
@@ -34,6 +35,8 @@ flowchart TD
 | `Line` | Unikátní textové číslo linky, název, typ a barva. URL detailu používá databázové ID. |
 | `Route` | Jeden směr linky. Dvojice linka a směr je unikátní, databáze přijímá `outbound` a `inbound`. |
 | `RouteStop` | Zastávka na určité pozici trasy. Pozice začíná od 1 a je v rámci trasy unikátní. Stejné ID zastávky se může na trase opakovat. |
+| `Vehicle`, `Trip` | Vozidlo má více jízd. Každý spoj odkazuje na vozidlo a jedinou trasu. |
+| `StopTime` | Pro dvojici spoj a výskyt zastávky na trase ukládá nejvýše jeden pár časů. |
 | `NetworkState` | Záznam jednorázové inicializace. Po jejím dokončení běžný restart původní síť neobnoví ani po smazání všech linek a zastávek. |
 | `Team`, `TeamMember`, `Product` | Tým a jeho členové pro úvod, produkty z původní šablony pro samostatné API. |
 
@@ -58,3 +61,11 @@ npm run map:generate -- 123 src/map/data/map-seed-123.json
 První příkaz přepíše výchozí mapu, druhý přegeneruje všechny tři uložené varianty a třetí zapíše konkrétní seed do zadaného souboru. Galerie `/mapa/nahledy` umí vygenerovat tři náhodné varianty a zobrazit vybraný seed. Výběr v galerii neukládá soubory v repozitáři. Pro konkrétní seed použij příkaz výše nebo `GET /__map-preview/generate?seed=123` na dev serveru. Platný rozsah seedu je 0–4294967295.
 
 `liveNetwork.js` spojí živé zastávky a linky ze snapshotu API s podkladovou mapou. Předpočítaná geometrie trasy se použije, pokud souhlasí pořadí zastávek i jejich souřadnice. Jinak `roadRouting.js` hledá nejkratší cestu po silničním grafu mezi sousedními zastávkami. Úseky bez dostupné cesty se přeskočí. Pokud API selže, mapa zachová statický podklad a zobrazí chybu načtení sítě. Schéma linek používá vlastní projekci a umí rozložit zastávky bez polohy. Při změně seedu, projekce nebo dat zkontroluj mapu i schéma.
+
+## Oběhy autobusů
+
+Po migracích spustí `initialize_network` jednou také `seed_trips`. U existující instalace porovná směry a pořadí zastávek se základní sítí. Při neshodě načtení přeskočí, vypíše důvod a uloží příznak `timetable_initialized`. Další start import znovu nezkouší. Chyba samotného importu naopak vrátí transakci zpět. Ruční příkaz mění data a při existujících spojích nic nepřepisuje.
+
+Zdrojové soubory `trips.json` a `stop_times.json` pocházejí z fáze 4 ([spoje](https://tourde.cloud/api/static/tasks/trips.json), [časy](https://tourde.cloud/api/static/tasks/stop_times.json)). Na A přibývají čtyři minuty mezi West Gate a Turing Terminal. Generátor v `schedule.py` prokládá pevné jízdy dalšími spoji a střídá směry. Časy ukládá jako minuty od půlnoci včetně hodnot přes 24 hodin. Každý spoj má vlastní ID a patří vozidlu a trase. Pořadí určuje výhradně RouteStop.
+
+Autobusy A1 až D1 jezdí nepřetržitě. Druhá vozidla nastupují kolem šesté a končí kolem 22 hodin, B2 ve 23:10. Při obratu C2 v 15:57 zbývá minuta do odjezdu. Detail spoje odhaduje polohu na časové ose podle příjezdů a odjezdů v pásmu Europe/Prague. Mapa vrstvu vozidel zatím nenabízí.

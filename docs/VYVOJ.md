@@ -59,12 +59,7 @@ Ve `frontend/` nainstaluj závislosti pomocí `npm ci`. Pak spusť `npm test` a 
 
 Postupy pro psaní a cílené spouštění testů jsou v [příručce pro AI agenty](TESTY.md).
 
-Při ověření na MySQL používají backendové testy samostatnou databázi, typicky `test_product`. Lokálně musí mít databázový účet používaný při testu oprávnění tuto databázi vytvořit, používat a odstranit. Výchozí Compose účet má oprávnění pro schéma `product`, proto pro testy nakonfiguruj odpovídající oprávnění ke schématu `test_product` v lokální instanci MySQL. Poté spusť v kořeni:
-
-```sh
-docker compose exec server python manage.py check
-docker compose exec server python manage.py test products
-```
+Pro MySQL 8.4 použij [izolovaný běh testů](TESTY.md#izolovany-beh). Doplněk `compose.test.yaml` spolu s vlastním názvem projektu umožní spustit dočasnou MySQL i vedle běžící aplikace. Oprávnění pro schéma `test_product` nastav pouze v tomto projektu.
 
 Při změně modelů ověř stav migrací přes `docker compose exec server python manage.py makemigrations --check --dry-run`. Při změně sítě ověř seznam i detail, přestupy a mapu. Při změně assetu ověř skutečnou odpověď na jeho URL a náhradní zobrazení u zastávky bez obrázku.
 

@@ -1,0 +1,6 @@
+# Pro testy používej samostatné -p, aby se nesdílely služby ani svazky s vývojem.
+services:
+  mysql:
+    ports: !reset []
+  web:
+    ports: !reset []

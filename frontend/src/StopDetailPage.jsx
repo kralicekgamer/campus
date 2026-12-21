@@ -1,3 +1,4 @@
+import { Board } from "./Timetable";
 import { useEffect, useState } from "react";
 import { getStop, getStopLines } from "./api";
 import Layout from "./Layout";
@@ -60,7 +61,6 @@ export default function StopDetailPage({ id }) {
         <article className="stop-detail">
           <StopImage stop={stop} />
           <div>
-            <p className="eyebrow">Zastávka</p>
             <h1 className="page-title">{stop.name}</h1>
             <section className="stop-detail__lines" aria-label="Linky na zastávce">
               {linesError ? (
@@ -97,6 +97,7 @@ export default function StopDetailPage({ id }) {
               ))}
             </ul>
           </div>
+          <Board stopId={id} />
         </article>
       )}
     </Layout>

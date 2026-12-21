@@ -101,3 +101,9 @@ export async function getStopLines(stopId) {
   }
   return res.json();
 }
+
+export async function timetable(path) {
+  const response = await fetch(`${API_URL}/v1/${path}`);
+  if (!response.ok) throw new Error(response.status === 404 ? "Záznam nenalezen." : "Jízdní řád se nepodařilo načíst.");
+  return response.json();
+}

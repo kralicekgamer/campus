@@ -90,3 +90,20 @@ Invoke-RestMethod "$api/v1/admin/lines/2" -Headers $headers
 | `/product`, `/product/{id}` | GET a POST na seznamu, PUT a DELETE na detailu bez admin klíče. Produkt má `id`, `name` a celočíselné `cost`. POST, PUT a DELETE vracejí 200. DELETE vrací potvrzení i u neexistujícího produktu, PUT u něj vrací 404. |
 
 Původní chráněné zápisy zastávek a linek podporují soutěžní klíč z historické konfigurace, pokud `ADMIN_API_KEY` není nastavený. Vlastní nastavený klíč se použije i pro tyto operace.
+
+## Jízdní řády
+
+Veřejné GET požadavky podle [specifikace fáze 4](backend/products/data/phase-4-timetables.openapi.yaml) používají databázová ID. Neplatné ID vrátí 400, chybějící objekt 404 a prázdný seznam 200 s `[]`.
+
+| Cesta | Obsah |
+|---|---|
+| `/v1/lines/{id}/trips` | Spoje obou směrů s výchozí a cílovou zastávkou |
+| `/v1/trips/{id}` | Spoj a pole `stops` v pořadí trasy |
+| `/v1/stops/{id}/departures` | Odjezdy podle posunu dne a času. Poslední zastávka každého spoje se vynechává. |
+| `/v1/vehicles/active` | Simulovaná vozidla včetně přestávek na konečné |
+
+Časy používají HH:MM a samostatný posun dne. Směr spoje používá `outbound` nebo `inbound`. Původní detail linky nadále vrací název konečné.
+
+Rozšíření pro mapu vrací `server_time` a pole `vehicles`. Každé vozidlo má `code`, stav `state` (moving, stopped, layover) a jízdy `current` a `next` s ID spoje, trasy a linky, směrem, cílem a zastávkami (`id`, `position`, `arrival`, `departure`). Časy v tomto rozšíření jsou unixové milisekundy. Vrstva vozidel je zatím v mapě vypnutá.
+
+Při změně pořadí nebo složení zastávek se v téže transakci odstraní jízdní řád dotčené trasy. Beze změny pořadí zůstávají spoje zachované. Smazání linky odstraní i její spoje.

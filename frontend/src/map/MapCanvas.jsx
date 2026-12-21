@@ -115,7 +115,10 @@ export default function MapCanvas({ size, home = { x: 0, y: 0, width: size, heig
 
   // Po tažení nespouštět klik na prvek pod kurzorem.
   const onClickCapture = (e) => {
-    if (gesture.current.dragged) e.stopPropagation();
+    if (gesture.current.dragged && e.detail) {
+      e.preventDefault();
+      e.stopPropagation();
+    }
   };
 
   return (

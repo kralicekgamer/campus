@@ -4,7 +4,8 @@ from pathlib import Path
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from products.models import Line, Route, RouteStop, Stop
+from products.network import replace_stops
+from products.models import Line, Route, Stop
 
 DATA_PATH = Path(__file__).resolve().parents[2] / "data" / "lines.json"
 
@@ -30,10 +31,6 @@ class Command(BaseCommand):
             outbound = [stops_by_name[name] for name in data["stops"]]
             for direction, stops in ((Route.OUTBOUND, outbound), (Route.INBOUND, outbound[::-1])):
                 route, _ = Route.objects.get_or_create(line=line, direction=direction)
-                route.route_stops.all().delete()
-                RouteStop.objects.bulk_create(
-                    RouteStop(route=route, stop=stop, position=position)
-                    for position, stop in enumerate(stops, start=1)
-                )
+                replace_stops(route, [stop.pk for stop in stops])
 
         self.stdout.write(self.style.SUCCESS(f"Seeded {len(lines)} lines."))

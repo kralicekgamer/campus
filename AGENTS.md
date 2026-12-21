@@ -1,33 +1,38 @@
-# Campus repository instructions
+# Campus – pokyny pro práci v repozitáři
 
-Campus is the Think different Academy transit web app. Product-facing copy and human documentation are in Czech. Preserve existing naming and terminology.
+Campus je dopravní web Think different Academy. Texty rozhraní a dokumentaci pro lidi piš česky. Zachovej názvy linek, zastávek a dosavadní terminologii.
 
-## Entry points
+## Než začneš
 
-| Task | Read first |
+1. Ověř pracovní adresář, větev a rozpracované změny pomocí `git status -sb`, `git diff` a `git diff --cached`. Zkontroluj také nové soubory, které běžný diff nezobrazuje. Zachovej cizí rozpracovanou práci.
+2. Vyber vstupní bod podle tabulky. Při opravě nejdřív reprodukuj chybu na konkrétní URL, datové sadě nebo API. Pokud je to možné, přidej cílený test a ověř, že před opravou selhává ze správného důvodu.
+3. Projdi [příručku testů](docs/TESTY.md). Pracuj s lokální aplikací a oddělenou testovací databází. Testování nevyžaduje push. [Workflow nasazení](.github/workflows/deploy.yml) po pushi do `main` odesílá aplikaci do Tour de Cloud. Bez zadání k publikaci nenasazuj.
+
+## Kde začít
+
+| Změna | Vstupní body |
 | --- | --- |
-| Start or deploy | [docs/VYVOJ.md](docs/VYVOJ.md), `compose.yaml`, `tourdeapp.yaml` |
-| Write, run, or verify tests | [Agent testing guide](docs/TESTY.md) |
-| Change pages or navigation | `frontend/src/main.jsx`, `Layout.jsx`, relevant `*Page.jsx` |
-| Change an API contract | [NETWORK_API.md](NETWORK_API.md), `backend/buffet/urls.py`, `products/views.py`, `products/serializers.py`, `frontend/src/api.js` |
-| Change network writes | `backend/products/network_admin.py`, `network.py`, `models.py`, `test_network.py` |
-| Change map rendering or seed | [docs/ARCHITEKTURA.md](docs/ARCHITEKTURA.md), `frontend/src/map/`, `frontend/src/map/data/seeds.js` |
-| Change the landing page | `frontend/src/App.jsx`; root `campus-*.html` files are standalone prototypes |
+| Spuštění a nasazení | [Vývoj a provoz](docs/VYVOJ.md), `compose.yaml`, `tourdeapp.yaml`, `backend/start.sh` |
+| Psaní nebo spouštění testů | [Testy pro AI agenty](docs/TESTY.md), `compose.test.yaml` |
+| Stránky, navigace a vzhled | `frontend/src/main.jsx` vybírá stránku podle URL. Pokračuj přes `Layout.jsx`, příslušnou stránku a `index.css`. Úvod je v `App.jsx`, kořenové `campus-*.html` jsou prototypy. |
+| Vyhledávání a linky | `StopsPage.jsx`, `search.js`, `LinesPage.jsx`, `LineDetailPage.jsx`, `lineRoutes.js`, `RouteDiagram.jsx` |
+| Tabule a detail spoje | `StopDetailPage.jsx` → `Timetable.jsx` → `departures.js`, `tripProgress.js`. Klient HTTP je `frontend/src/api.js`. |
+| Změna REST API | [Reference](NETWORK_API.md), `backend/buffet/urls.py`, v `backend/products/` soubory `views.py`, `serializers.py`, `timetable.py`. Pro spoje porovnej [OpenAPI](backend/products/data/phase-4-timetables.openapi.yaml) a klienta. |
+| Zápisy a mazání v síti | `backend/products/network_admin.py`, `network.py`, `models.py`, `test_network.py`, `test_schedule_contracts.py` |
+| Výchozí síť a spoje | `backend/products/management/commands/initialize_network.py`, příkazy `seed_*`, `backend/products/schedule.py` a `data/` |
+| Mapa a geometrie | [Architektura](docs/ARCHITEKTURA.md), `frontend/src/map/CampusMap.jsx`, `liveNetwork.js`, `roadRouting.js`, `data/seeds.js`, `data/generate.mjs` |
 
-## Invariants
+## Pravidla, která je potřeba zachovat
 
-- Use the database ID for navigation and joins. A line's `number` is a unique display string.
-- Public line details return an array of route objects whose `direction` is the terminal stop name when available. Admin routes use an object keyed by `outbound` and `inbound`. Positions start at 1. Preserve repeated stop IDs on loop routes.
-- Use `network.py` for relation updates and deletion. Keep position normalization, transfer recomputation and transaction boundaries intact. Document omitted versus empty versus null values if changing writes.
-- The live API owns the current network. Seed files own initial content and serve as inputs to the map generator. Committed map JSON holds generated geometry and baseline data. Change the generator or its inputs when changing generated content.
-- `initialize_network` seeds once and preserves existing networks. Treat manual `seed_stops` and `seed_lines` as data-changing commands and use a disposable database for verification.
-- Keep admin credentials server-side. The `VITE_*` environment is public in the built client.
-- Keep documentation and affected tests in sync with externally visible behavior. Preserve the legacy API contract when editing shared serializers or permissions.
+- Naviguj a propojuj entity podle databázového ID. Číslo linky je jedinečný text určený k zobrazení. Veřejný detail linky má pole tras se jménem konečné v `direction`, pokud existuje. Administrace používá objekt s klíči `outbound` a `inbound`. Spoj má v `direction` kód směru a název cíle v `destination.name`.
+- Pořadí určuje `RouteStop.position` od 1. Stejná zastávka se může vyskytovat vícekrát. Na tabuli vynech jen poslední výskyt na konci jízdy. Odkaz na spoj nese `zastavka` a `odjezd` kvůli návratu i rozlišení výskytů.
+- Časy v databázi jsou minuty od půlnoci provozního dne. V API používej HH:MM s odpovídajícím `*_day_offset`. Provoz používá Europe/Prague. Poloha na detailu je odhad. Vrstva vozidel na mapě je vypnutá.
+- Vztahy a mazání měň přes `network.py`. Zachovej transakci, souvislé pozice a přepočet přestupů. Změna pořadí zastávek ruší spoje dotčené trasy. Stejná posloupnost má zachovat i ID výskytů. U zápisů popiš význam vynechané hodnoty, prázdného seznamu a `null`.
+- Aktuální síť vlastní API. Zdrojová data slouží k první inicializaci a generování mapy. Při změně generované geometrie uprav vstupy nebo generátor a znovu vytvoř výstupy. Ruční příkazy `seed_stops`, `seed_lines` i `seed_trips` mění data. Pro ověření používej jednorázovou DB. Zachovej jednorázové příznaky `NetworkState` včetně úmyslně vyprázdněné sítě.
+- Admin klíče patří jen na server. Hodnoty `VITE_*` jsou v klientu veřejné. Do testů dávej vlastní dočasný klíč. Při změně společných oprávnění nebo serializace ověř také původní API.
 
-## Verification
+## Před předáním
 
-- Read the [agent testing guide](docs/TESTY.md). For a bug fix, reproduce the failure with a focused regression test before applying the fix when possible. Run the focused test and the full affected suite after changing code.
-- Frontend from `frontend/`: `npm ci`, `npm test`, `npm run build`.
-- Backend from `backend/`: `python manage.py test products --settings=buffet.test_settings` for an in-memory SQLite run. For changes to migrations, database constraints, locking or transactions, also run against a disposable MySQL test database. See the [Compose procedure](docs/VYVOJ.md#testy).
-- For a network edit, check the relevant authenticated endpoint and the public snapshot using a disposable database. For UI changes, open the real URL, refresh it, and check a narrow viewport and empty or error state where relevant.
-- Report which checks ran and any unavailable dependencies. Follow [README.md](README.md) for the documentation index.
+- Spusť cílený test a celou dotčenou sadu. Frontend v `frontend/` používá `npm ci`, `npm test`, `npm run build`. Backend v `backend/` používá `python manage.py test products --settings=buffet.test_settings`. U migrací, omezení, zamykání a transakcí přidej [izolovanou MySQL](docs/TESTY.md#izolovany-beh).
+- Zápis do sítě ověř autentizovaným požadavkem a veřejným snapshotem. Změnu UI otevři na skutečné URL i po obnovení, zkontroluj úzkou obrazovku a vhodný prázdný nebo chybový stav.
+- Srovnej testy a dokumentaci s veřejným chováním podle [rozcestníku](README.md). Zkontroluj `git diff --check`, rozsah změn a nové soubory. Uveď provedené kontroly, použitou databázi, případné chybějící závislosti a co zůstalo neověřené.

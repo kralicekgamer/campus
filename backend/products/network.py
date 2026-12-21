@@ -1,4 +1,5 @@
 """Network edits share a transaction with the parent stop or line."""
+import logging
 from collections import defaultdict
 
 from django.db import transaction
@@ -8,6 +9,11 @@ from .models import Line, Route, RouteStop, Stop
 
 
 def replace_stops(route, ids):
+    if list(route.route_stops.values_list("stop_id", flat=True)) == list(ids):
+        return
+    if route.trips.exists():
+        logging.getLogger(__name__).warning("Změna trasy %s ruší její jízdní řád.", route.pk)
+        route.trips.all().delete()
     route.route_stops.all().delete()
     RouteStop.objects.bulk_create([
         RouteStop(route=route, stop_id=pk, position=i)

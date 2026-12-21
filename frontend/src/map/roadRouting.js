@@ -147,12 +147,14 @@ export function buildLineRoutes(map) {
     if (stopIds.length < 2) return [];
     graph ??= buildGraph(map);
     const sections = [];
+    const segments = [];
     for (let i = 1; i < stopIds.length; i += 1) {
       const section = shortestPath(
         graph.adjacency,
         graph.stopNodes.get(String(stopIds[i - 1])),
         graph.stopNodes.get(String(stopIds[i])),
       );
+      segments.push(section.map(p => [p.x,p.y]));
       if (section.length < 2) continue;
       sections.push(section.map((p, index) =>
         `${index ? "L" : "M"}${p.x.toFixed(3)},${p.y.toFixed(3)}`).join(" "));
@@ -160,6 +162,7 @@ export function buildLineRoutes(map) {
     if (!sections.length) return [];
     return [{
       ...line,
+      sections: segments,
       path: sections.join(" "),
     }];
   });
