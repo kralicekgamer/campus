@@ -3,6 +3,7 @@
 | Stránka | Co na ní najdeš |
 | --- | --- |
 | `/` | Úvod, stav spojení se serverem a členy týmu Kernel Panic. |
+| `/spojeni` | Vyhledání přímé cesty nebo cesty s přestupy podle data a času odjezdu. |
 | `/spoje/{id}` | Detail spoje, příjezdy a odjezdy na celé trase. Symbol ⁺¹ označuje následující den. |
 | `/stops` | Seznam zastávek a vyhledávání podle názvu. |
 | `/stops/{id}` | Detail zastávky, obsluhující linky a údaje o vybavení. U zastávky bez odkazu na obrázek se zobrazí znak kampusu. |
@@ -10,9 +11,13 @@
 | `/linky/{id}` | Zastávky v jednotlivých směrech s odkazy na detaily. Odkazy na návazné linky jsou na telefonu vedle názvů zastávek a ve vodorovném schématu na odbočkách. |
 | `/mapa` | Mapa ulic, budov a dopravní sítě s ovládáním vrstev. |
 
-Na telefonu najdeš odkazy **Zastávky**, **Linky** a **Mapa** pod tlačítkem **Menu** v záhlaví.
+Na telefonu najdeš odkazy **Spojení**, **Zastávky**, **Linky** a **Mapa** pod tlačítkem **Menu** v záhlaví.
 
-Chceš zjistit, jak se na zastávku dostat? Najdi linku v **Linkách**, otevři její detail a vyber směr podle cílové zastávky. V detailu trasy otevřeš zastávku nebo navazující linku. Na **Mapě** můžeš měnit výřez tažením a přiblížením, zapínat vrstvy a kliknutím na zastávku otevřít její údaje. Vrstvu **Vozidla** připravujeme.
+V **Spojeních** vyber zastávky **Odkud** a **Kam**. Stačí zadat část názvu bez diakritiky a vybrat ze seznamu. Šipka mezi poli zastávky prohodí. Hledání začíná aktuální minutou v Praze. Datum vybereš v kalendáři nebo tlačítky **Dnes** a **Zítra**. Čas zadej ve 24hodinovém formátu, případně ho uprav tlačítky po hodině, minutě nebo 15 minutách a zvol **Potvrdit čas**. Tlačítko **Teď** obnoví aktuální datum i čas v Praze.
+
+Po kliknutí na **Vyhledat spojení** dostaneš pět možností. Dalších pět přidáš přes **Dřívější spojení** nebo **Pozdější spojení**. U každé linky vidíš nástup a výstup s časy, mezi nimi i dobu čekání na přestup. Pokud spoj projíždí dalšími zastávkami, zobrazíš je přes **Detaily spojení** nebo kliknutím na záhlaví karty. Na každý přestup máš aspoň pět minut na stejné zastávce. Odkaz **Detail spoje** otevře celou jízdu. Přes **Zpět na spojení** se vrátíš k rozbalené cestě. Adresu výsledků můžeš sdílet.
+
+Chceš si projít celou trasu? Najdi linku v **Linkách**, otevři její detail a vyber směr podle cílové zastávky. V detailu trasy otevřeš zastávku nebo navazující linku. Na **Mapě** můžeš měnit výřez tažením a přiblížením, zapínat vrstvy a kliknutím na zastávku otevřít její údaje. Vrstvu **Vozidla** připravujeme.
 
 Zastávka se v seznamu a na trase může zobrazit i bez polohy. Pro její zobrazení na mapě musí mít obě souřadnice. Po úpravě sítě obnov stránku.
 

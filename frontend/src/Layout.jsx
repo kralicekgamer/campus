@@ -31,6 +31,7 @@ export function SiteHeader() {
         </svg>
       </button>
       <nav id="site-navigation" className="site-nav" onClick={() => setMenuOpen(false)}>
+        <a href="/spojeni">Spojení</a>
         <a href="/stops">Zastávky</a>
         <a href="/linky">Linky</a>
         <a href="/mapa">Mapa</a>

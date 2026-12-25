@@ -27,7 +27,7 @@ test("tlačítko menu odkazuje na sbalenou navigaci se všemi hlavními odkazy",
   assert.match(html, /<button[^>]+aria-label="Menu" aria-controls="site-navigation" aria-expanded="false"/);
   const navigation = html.match(/<nav id="site-navigation"[^>]*>(.*?)<\/nav>/)?.[1];
   assert.ok(navigation);
-  assert.deepEqual([...navigation.matchAll(/href="([^"]+)"/g)].map((match) => match[1]), ["/stops", "/linky", "/mapa"]);
+  assert.deepEqual([...navigation.matchAll(/href="([^"]+)"/g)].map((match) => match[1]), ["/spojeni", "/stops", "/linky", "/mapa"]);
 });
 
 test("síť a detaily se čtou ze správných cest pod /api", async (t) => {
@@ -261,4 +261,64 @@ test("Jízdní řád rozlišuje nenalezený spoj a nedostupnou službu", async (
   await assert.rejects(api.timetable("trips/12"), /nenalezen/);
   fetch.mock.mockImplementation(async () => new Response(null, {status:503}));
   await assert.rejects(api.timetable("trips/12"), /nepodařilo načíst/);
+});
+
+test("Hledání spojení zachová ID, datum, čas i záporný kurzor", async t => {
+  const mock = t.mock.method(globalThis, "fetch", async () => Response.json({ results: [] }));
+  const query = { from: 80, to: 82, date: "2026-12-31", time: "23:55", cursor: -5 };
+  assert.deepEqual(await api.getConnections(query), { results: [] });
+  assert.equal(mock.mock.calls[0].arguments[0],
+    "/api/v1/connections?from=80&to=82&date=2026-12-31&time=23%3A55&cursor=-5");
+  mock.mock.mockImplementation(() => Response.json({ error: "Chybná zastávka" }, { status: 400 }));
+  await assert.rejects(api.getConnections(query), /Chybná zastávka/);
+});
+
+test("Rozbalená cesta ukáže čekání, zastávky a odkazy na oba spoje", async () => {
+  const { ConnectionCard } = await server.ssrLoadModule("/src/ConnectionsPage.jsx");
+  const legs = [0, 1].map(i => ({
+    trip_id: 710 + i, destination: { name: "Konečná" }, wait: i * 5, service_date: "2026-12-31",
+    line: { id: 11 + i, number: ["A", "B"][i], color: "#123456" },
+    stops: [0, 1].map(j => ({ stop_order: j + 1, id: 80 + i + j, name: ["Start", "Most", "Cíl"][i + j],
+      departure_time: i ? "23:55" : "23:45", arrival_time: i ? "00:02" : "23:50",
+      departure_day_offset: 0, arrival_day_offset: i * j })),
+  }));
+  const result = { legs, duration: 17, departure_time: "23:45", arrival_time: "00:02",
+    departure_day_offset: 0, arrival_day_offset: 1 };
+  const query = { from: 80, to: 82, date: "2026-12-31", time: "23:30", cursor: 5 };
+  const html = renderToStaticMarkup(createElement(ConnectionCard, { result, index: 6, query, expanded: true }));
+  assert.match(html, /Přestup · čekání 5 min/);
+  assert.match(html, /href="\/stops\/81"/);
+  assert.match(html, /spoje\/710\?zastavka=80/);
+  assert.match(html, /spoje\/711\?zastavka=81.*%23cesta-6/);
+  assert.match(html, /00:02<sup>\+1/);
+  const compact = renderToStaticMarkup(createElement(ConnectionCard, { result, index: 6, query, expanded: false }));
+  assert.doesNotMatch(compact, /<details/);
+  assert.equal(compact.match(/href="\/stops\/81"/g).length, 2);
+  assert.match(compact, /Start.*Most.*čekání 5 min.*Most.*Cíl/);
+  legs[0].stops.splice(1, 0, { id: 90, name: "Mezizastávka", stop_order: 9, departure_time: "23:46", departure_day_offset: 0 });
+  for (const expanded of [false, true]) {
+    const card = renderToStaticMarkup(createElement(ConnectionCard, { result, index: 6, query, expanded }));
+    assert.equal(card.includes("Mezizastávka"), expanded);
+    assert.ok(card.includes(`aria-expanded="${expanded}"`));
+  }
+});
+
+test("Návrat k výsledkům respektuje datum jízdy a odmítne cizí URL", () => {
+  const params = new URLSearchParams({ datum: "2099-12-31", navrat: "/spojeni?from=80&to=82#cesta-1" });
+  const html = tripHtml(1435, params.toString());
+  assert.match(html, /href="\/spojeni\?from=80&amp;to=82#cesta-1"/);
+  assert.doesNotMatch(html, /journey-marker/);
+  assert.doesNotMatch(tripHtml(1435, "?navrat=//example.org"), /example.org/);
+});
+
+test("Výběr odjezdu zobrazuje české datum a 24hodinový čas nezávisle na prohlížeči", async () => {
+  const { SearchForm } = await server.ssrLoadModule("/src/ConnectionsPage.jsx");
+  for (const time of ["00:05", "14:30"]) {
+    const html = renderToStaticMarkup(createElement(SearchForm, {
+      stops: [], query: { date: "2027-01-13", time },
+    }));
+    assert.match(html, />13\. 01\. 2027</);
+    assert.ok(html.includes(">" + time + "<"));
+    assert.doesNotMatch(html, /type="(date|time)"/);
+  }
 });

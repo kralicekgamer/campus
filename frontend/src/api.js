@@ -107,3 +107,12 @@ export async function timetable(path) {
   if (!response.ok) throw new Error(response.status === 404 ? "Záznam nenalezen." : "Jízdní řád se nepodařilo načíst.");
   return response.json();
 }
+
+export async function getConnections(params) {
+  const res = await fetch(`${API_URL}/v1/connections?${new URLSearchParams(params)}`);
+  if (!res.ok) {
+    const data = await res.json().catch(() => ({}));
+    throw new Error(data.error || "Spojení se nepodařilo načíst.");
+  }
+  return res.json();
+}

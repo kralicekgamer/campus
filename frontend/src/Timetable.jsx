@@ -1,3 +1,4 @@
+import { pragueNow } from "./connectionTime";
 import { departureWindow } from "./departures";
 import { minutes, boardingIndex, estimate } from "./tripProgress";
 import { useEffect, useState } from "react";
@@ -113,18 +114,24 @@ export function TripPage({ id }) {
 export function TripDetails({ trip, now, search }) {
   const [expanded, setExpanded] = useState(false);
   const { stops, id } = trip;
-  const boarding = boardingIndex(stops, new URLSearchParams(search));
+  const params = new URLSearchParams(search);
+  const boarding = boardingIndex(stops, params);
+  const back = params.get("navrat");
+  const fromSearch = back?.startsWith("/spojeni?");
+  const serviceDate = params.get("datum");
+  const day = serviceDate ? (Date.parse(pragueNow().date) - Date.parse(serviceDate)) / 86400000 : 0;
+  const expectedDay = now < minutes(stops[0].departure_time) ? 1 : 0;
   const originStop = stops[boarding]?.stop;
-  const progress = estimate(stops, now);
+  const progress = !serviceDate || day === expectedDay ? estimate(stops, now) : null;
   const first = boarding < 0 ? (progress?.index ?? 0) : boarding;
   const visibleFrom = expanded ? 0 : first;
   return (
     <Layout>
       <a
         className="back-link"
-        href={originStop ? `/stops/${originStop.id}` : `/linky/${trip.line.id}?smer=${trip.route_id}`}
+        href={fromSearch ? back : originStop ? `/stops/${originStop.id}` : `/linky/${trip.line.id}?smer=${trip.route_id}`}
       >
-        ← {originStop ? originStop.name : `Linka ${trip.line.number}`}
+        ← {fromSearch ? "Zpět na spojení" : originStop ? originStop.name : `Linka ${trip.line.number}`}
       </a>
       <header className="line-detail__header trip-header">
         <LineBadge large line={trip.line} />

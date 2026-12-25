@@ -107,3 +107,14 @@ Veřejné GET požadavky podle [specifikace fáze 4](backend/products/data/phase
 Rozšíření pro mapu vrací `server_time` a pole `vehicles`. Každé vozidlo má `code`, stav `state` (moving, stopped, layover) a jízdy `current` a `next` s ID spoje, trasy a linky, směrem, cílem a zastávkami (`id`, `position`, `arrival`, `departure`). Časy v tomto rozšíření jsou unixové milisekundy. Vrstva vozidel je zatím v mapě vypnutá.
 
 Při změně pořadí nebo složení zastávek se v téže transakci odstraní jízdní řád dotčené trasy. Beze změny pořadí zůstávají spoje zachované. Smazání linky odstraní i její spoje.
+
+## Vyhledávání spojení
+
+`GET /api/v1/connections?from=1&to=11&date=2026-12-31&time=14:30`
+
+- `from` a `to` jsou různá databázová ID zastávek. `date` má tvar YYYY-MM-DD a `time` HH:MM v čase Europe/Prague. První stránka zahrnuje i odjezdy přesně v zadanou minutu. Jízdní řád se opakuje každý den.
+- Odpověď obsahuje `results` s pěti cestami podle odjezdu a číselné kurzory `earlier` a `later`. Pro další stránku ponech původní parametry a přidej `cursor` s vrácenou hodnotou. Pokud cesta neexistuje, vrátí se prázdné pole a oba kurzory jsou `null`.
+- Cesta obsahuje `departure_time`, `arrival_time`, příslušné `*_day_offset`, délku `duration` v minutách a pole úseků `legs`. Všechny posuny dnů v této odpovědi se počítají od zadaného data, včetně záporných pro dřívější výsledky.
+- Úsek obsahuje `trip_id`, `service_date` (provozní den spoje), `direction`, `destination` (id, name), `line` (id, number, color), minuty čekání před úsekem `wait` a projeté `stops` včetně nástupu a výstupu. Každá položka má `id`, `name`, `stop_order`, časy příjezdu a odjezdu včetně posunů dnů.
+- Přestup vyžaduje stejnou zastávku a alespoň pět minut. Pozdější nebo stejně pozdní odjezd s dřívějším či stejným příjezdem a nejvýše stejným počtem přestupů nahrazuje méně výhodnou cestu. Při shodě všech tří kritérií stačí jedna varianta.
+- Chybný dotaz vrátí HTTP 400, chybějící zastávka HTTP 404. Popis chyby je v `error`.

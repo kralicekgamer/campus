@@ -1,3 +1,4 @@
+import ConnectionsPage from "./ConnectionsPage";
 import { TripPage } from "./Timetable";
 import React, { Suspense, lazy } from "react";
 import ReactDOM from "react-dom/client";
@@ -14,6 +15,7 @@ const MapPreviewPage = import.meta.env.DEV ? lazy(() => import("./map/MapPreview
 // shortcut: pathname switch instead of a router library; add react-router once there are more pages
 function Page() {
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
+  if (path === "/spojeni") return <ConnectionsPage />;
   if (path === "/stops") return <StopsPage />;
   if (path === "/linky") return <LinesPage />;
   if (import.meta.env.DEV && path === "/mapa/nahledy") {

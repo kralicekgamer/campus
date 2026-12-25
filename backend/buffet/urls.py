@@ -18,6 +18,7 @@ from django.db import OperationalError, connection
 from django.http import JsonResponse
 from django.urls import include, path
 from products.views import LineViewSet, NetworkView, StopViewSet, TeamView
+from products.connections import connections
 from products.timetable import active, timetable
 from products.network_admin import AdminLines, AdminStops
 
@@ -38,6 +39,7 @@ def health(request):
 
 
 urlpatterns = [
+    path("api/v1/connections", connections),
     path("api/v1/lines/<str:pk>/trips", timetable, {"kind": "lines"}),
     path("api/v1/stops/<str:pk>/departures", timetable, {"kind": "stops"}),
     path("api/v1/trips/<str:pk>", timetable, {"kind": "trips"}),

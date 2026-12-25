@@ -124,3 +124,9 @@ Po ověření zkontroluj název projektu pomocí `campus_test ps -a`. Jen pro pr
 ## Co uvést při předání
 
 Uveď scénář selhání před opravou, výsledky cílených i celých sad, použitou DB a výsledek buildu. U rozhraní popiš vyzkoušené URL, šířky a stavy. Když kontrola neproběhla, napiš konkrétní důvod. Výsledek lokálního testu nevypovídá o verzi spuštěné v produkci.
+
+## Vyhledávání spojení
+
+- Pro vyhledávací algoritmus spusť v backendu `python manage.py test products.test_connections --settings=buffet.test_settings`. Ověř přestupy na hranici pěti minut, přímou alternativu, provozní dny a opakované zastávky. Nové scénáře zakládej na malých jízdních řádech se známým výsledkem.
+- Ve frontendu spusť `node --test src/connectionTime.test.js tests/http-and-ui.test.js`. Na výchozí síti otevři `/spojeni?from=1&to=11&date=2026-12-31&time=14%3A30` i po obnovení. Ve sbalené kartě ověř oba časy a zastávky každého úseku i dobu přestupu. Rozbal první výsledek, přidej dřívější i pozdější spojení a ověř 15 karet se stále otevřeným výsledkem. Z další stránky otevři detail spoje a vrať se přes **Zpět na spojení**.
+- Na 375 a 1280 px v prohlížeči s jazykem en-US ověř český formát 31. 12. 2026 a 23:55, posun o 15 minut na 01. 01. 2027 v 00:10, zrušení klávesou Escape, našeptávač, ovládání klávesnicí, prohození, přechod přes půlnoc a prázdné výsledky. U jiné než aktuální jízdy nesmí detail zobrazit odhad polohy dnešního spoje.

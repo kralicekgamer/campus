@@ -16,6 +16,7 @@ Campus je dopravní web Think different Academy. Texty rozhraní a dokumentaci p
 | Psaní nebo spouštění testů | [Testy pro AI agenty](docs/TESTY.md), `compose.test.yaml` |
 | Stránky, navigace a vzhled | `frontend/src/main.jsx` vybírá stránku podle URL. Pokračuj přes `Layout.jsx`, příslušnou stránku a `index.css`. Úvod je v `App.jsx`, kořenové `campus-*.html` jsou prototypy. |
 | Vyhledávání a linky | `StopsPage.jsx`, `search.js`, `LinesPage.jsx`, `LineDetailPage.jsx`, `lineRoutes.js`, `RouteDiagram.jsx` |
+| Hledání spojení | `frontend/src/ConnectionsPage.jsx`, `connectionTime.js`, `backend/products/connections.py` a `test_connections.py`. Přestup na stejném ID zastávky trvá alespoň 5 minut. Posuny dnů ve výsledcích se počítají od data dotazu. |
 | Tabule a detail spoje | `StopDetailPage.jsx` → `Timetable.jsx` → `departures.js`, `tripProgress.js`. Klient HTTP je `frontend/src/api.js`. |
 | Změna REST API | [Reference](NETWORK_API.md), `backend/buffet/urls.py`, v `backend/products/` soubory `views.py`, `serializers.py`, `timetable.py`. Pro spoje porovnej [OpenAPI](backend/products/data/phase-4-timetables.openapi.yaml) a klienta. |
 | Zápisy a mazání v síti | `backend/products/network_admin.py`, `network.py`, `models.py`, `test_network.py`, `test_schedule_contracts.py` |
