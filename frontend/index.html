@@ -5,6 +5,28 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" href="/brand/crest.svg" />
     <title>Think different Academy</title>
+    <!-- Úvodní animace jednou za relaci: modrá plocha kryje web už od prvního vykreslení.
+         Kdyby se skripty nenačetly, po 6 s sama zmizí. -->
+    <style>
+      html.intro-pending::before {
+        content: "";
+        position: fixed;
+        inset: 0;
+        z-index: 999;
+        background: linear-gradient(90deg, #0257a5 0 50%, #0070bb 50% 100%);
+        animation: intro-failsafe 0.4s 6s forwards;
+      }
+      @keyframes intro-failsafe {
+        to { opacity: 0; visibility: hidden; }
+      }
+    </style>
+    <script>
+      try {
+        if (!sessionStorage.getItem("campus-intro")) document.documentElement.classList.add("intro-pending");
+      } catch {
+        /* bez sessionStorage by se animace opakovala na každé stránce, proto se nepřehraje */
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
