@@ -8,6 +8,7 @@ import StopDetailPage from "./StopDetailPage";
 import MapPage from "./MapPage";
 import LinesPage from "./LinesPage";
 import LineDetailPage from "./LineDetailPage";
+import IntroGate from "./intro/IntroGate";
 import "./index.css";
 
 const MapPreviewPage = import.meta.env.DEV ? lazy(() => import("./map/MapPreviewPage")) : null;
@@ -34,5 +35,6 @@ function Page() {
 ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <Page />
+    <IntroGate />
   </React.StrictMode>
 );
