@@ -1,0 +1,7 @@
+# Stejné konce řádků pro Prettier na Windows i v kontejneru.
+*.js text eol=lf
+*.mjs text eol=lf
+*.jsx text eol=lf
+*.css text eol=lf
+index.html text eol=lf
+package.json text eol=lf

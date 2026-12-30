@@ -1,5 +1,8 @@
-import { Board } from "./Timetable";
-import { useEffect, useState } from "react";
+import "./stops.css";
+import Notice from "./shared/Notice";
+import useResource from "./shared/useResource";
+import { Board } from "./timetable/Board";
+import { useEffect } from "react";
 import { getStop, getStopLines } from "./api";
 import Layout from "./Layout";
 import LineBadge from "./LineBadge";
@@ -28,23 +31,8 @@ function backHref() {
 }
 
 export default function StopDetailPage({ id }) {
-  const [stop, setStop] = useState(null);
-  const [error, setError] = useState("");
-  const [lines, setLines] = useState(null);
-  const [linesError, setLinesError] = useState("");
-
-  useEffect(() => {
-    let cancelled = false;
-    getStop(id).then(
-      (data) => { if (!cancelled) setStop(data); },
-      (e) => { if (!cancelled) setError(e.message); },
-    );
-    getStopLines(id).then(
-      (data) => { if (!cancelled) setLines(data); },
-      (e) => { if (!cancelled) setLinesError(e.message); },
-    );
-    return () => { cancelled = true; };
-  }, [id]);
+  const { data: stop, error } = useResource(getStop, id);
+  const { data: lines, error: linesError } = useResource(getStopLines, id);
 
   useEffect(() => {
     if (stop) document.title = `${stop.name} – Think different Academy`;
@@ -52,11 +40,13 @@ export default function StopDetailPage({ id }) {
 
   return (
     <Layout>
-      <a className="back-link" href={backHref()}>← Všechny zastávky</a>
+      <a className="back-link" href={backHref()}>
+        ← Všechny zastávky
+      </a>
       {error ? (
-        <p className="notice notice--error" role="alert">{error}</p>
+        <Notice error>{error.message}</Notice>
       ) : !stop ? (
-        <p className="notice">Načítám zastávku…</p>
+        <Notice>Načítám zastávku…</Notice>
       ) : (
         <article className="stop-detail">
           <StopImage stop={stop} />
@@ -64,11 +54,11 @@ export default function StopDetailPage({ id }) {
             <h1 className="page-title">{stop.name}</h1>
             <section className="stop-detail__lines" aria-label="Linky na zastávce">
               {linesError ? (
-                <p className="notice notice--error" role="alert">{linesError}</p>
+                <Notice error>{linesError.message}</Notice>
               ) : !lines ? (
-                <p>Načítám linky…</p>
+                <Notice>Načítám linky…</Notice>
               ) : lines.length === 0 ? (
-                <p>Tuto zastávku zatím neobsluhuje žádná linka.</p>
+                <Notice>Tuto zastávku zatím neobsluhuje žádná linka.</Notice>
               ) : (
                 <ul>
                   {lines.map((line) => (
@@ -89,9 +79,16 @@ export default function StopDetailPage({ id }) {
               {FEATURES.map(([key, label]) => (
                 <li
                   key={key}
-                  className={!stop[key] ? "feature" : WARNINGS.has(key) ? "feature feature--warning" : "feature feature--yes"}
+                  className={
+                    !stop[key]
+                      ? "feature"
+                      : WARNINGS.has(key)
+                        ? "feature feature--warning"
+                        : "feature feature--yes"
+                  }
                 >
-                  <span aria-hidden="true">{!stop[key] ? "✕" : WARNINGS.has(key) ? "⚠\u{FE0E}" : "✓"}</span> {label}
+                  <span aria-hidden="true">{!stop[key] ? "✕" : WARNINGS.has(key) ? "⚠\u{FE0E}" : "✓"}</span>{" "}
+                  {label}
                   <span className="sr-only">: {stop[key] ? "ano" : "ne"}</span>
                 </li>
               ))}

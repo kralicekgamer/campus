@@ -20,7 +20,12 @@ function midpoint(pointers) {
  * Ploché ortografické SVG zobrazení shora se zoomem (kolečko, pinch) a posunem (tažení), omezené na čtverec mapy 0..size.
  * Zoom a posun mění jen viewBox, obsah se nepřepočítává. Výchozí pohled = celý box `home` (např. všechny zastávky).
  */
-export default function MapCanvas({ size, home = { x: 0, y: 0, width: size, height: size }, children, label = "Mapa" }) {
+export default function MapCanvas({
+  size,
+  home = { x: 0, y: 0, width: size, height: size },
+  children,
+  label = "Mapa",
+}) {
   const svgRef = useRef(null);
   const aspectRef = useRef(1); // šířka / výška plátna; viewBox má vždy stejný poměr
   const [viewBox, setViewBox] = useState(home);
@@ -47,7 +52,13 @@ export default function MapCanvas({ size, home = { x: 0, y: 0, width: size, heig
         return;
       }
       // clampViewBox zmenší šířku na max oddálení a drží střed
-      setViewBox((vb) => clampViewBox({ ...vb, height: vb.width / aspect, y: vb.y + (vb.height - vb.width / aspect) / 2 }, size, aspect));
+      setViewBox((vb) =>
+        clampViewBox(
+          { ...vb, height: vb.width / aspect, y: vb.y + (vb.height - vb.width / aspect) / 2 },
+          size,
+          aspect,
+        ),
+      );
     };
     fit();
     const observer = new ResizeObserver(fit);

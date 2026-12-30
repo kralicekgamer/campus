@@ -17,7 +17,7 @@ function freePosition(origin, placed) {
   for (let ring = 0; ; ring++) {
     const count = Math.max(1, ring * 8);
     for (let i = 0; i < count; i++) {
-      const angle = i * 2 * Math.PI / count;
+      const angle = (i * 2 * Math.PI) / count;
       const point = {
         x: origin.x + Math.round(20 * ring * Math.cos(angle)),
         y: origin.y + Math.round(20 * ring * Math.sin(angle)),
@@ -90,12 +90,27 @@ function placeLabel(stop, obstacles, edges, measure) {
   const w = Math.ceil(Math.max(...lines.map(measure)) / 2) + 6;
   const h = lines.length * 9.5 + 4;
   const gap = stop.isTransfer ? 19 : 13;
-  const directions = [[1, 0], [-1, 0], [0, -1], [0, 1], [1, -1], [-1, -1], [1, 1], [-1, 1]];
+  const directions = [
+    [1, 0],
+    [-1, 0],
+    [0, -1],
+    [0, 1],
+    [1, -1],
+    [-1, -1],
+    [1, 1],
+    [-1, 1],
+  ];
   let fallback;
   for (let offset = 0; ; offset += 14) {
     for (const [dx, dy] of directions) {
-      const box = { lines, w, h, leader: offset > 14,
-        x: stop.x + dx * (w + gap + offset), y: stop.y + dy * (h + gap + offset) };
+      const box = {
+        lines,
+        w,
+        h,
+        leader: offset > 14,
+        x: stop.x + dx * (w + gap + offset),
+        y: stop.y + dy * (h + gap + offset),
+      };
       if (obstacles.some((other) => overlaps(box, other))) continue;
       if (edges.some((edge) => intersects(box, edge))) continue;
       if (box.x - w >= 8 && box.x + w <= 992 && box.y - h >= 8 && box.y + h <= 582) return box;
@@ -119,9 +134,14 @@ export function buildSchema(lines, stops = [], measure = (s) => [...s].length * 
       seen.add(ids.reverse().join(","));
       const points = ordered.map((s) => {
         const stop = byId.get(s.id) ?? s;
-        if (!nodes.has(s.id)) nodes.set(s.id, {
-          id: s.id, name: s.name, origin: project(stop), isOnRequest: stop.is_on_request === true, lines: [],
-        });
+        if (!nodes.has(s.id))
+          nodes.set(s.id, {
+            id: s.id,
+            name: s.name,
+            origin: project(stop),
+            isOnRequest: stop.is_on_request === true,
+            lines: [],
+          });
         const node = nodes.get(s.id);
         if (!node.lines.includes(line)) node.lines.push(line);
         return node;
@@ -165,11 +185,18 @@ export function buildSchema(lines, stops = [], measure = (s) => [...s].length * 
     [...services].forEach((line, i) => {
       const route = routes.get(line);
       const offset = (i - (services.size - 1) / 2) * 13;
-      const dx = (a.y - b.y) * offset / len;
-      const dy = (b.x - a.x) * offset / len;
-      const path = offset ? [a, ...[0.2, 0.8].map((t) => ({
-        x: a.x + (b.x - a.x) * t + dx, y: a.y + (b.y - a.y) * t + dy,
-      })), b] : [a, b];
+      const dx = ((a.y - b.y) * offset) / len;
+      const dy = ((b.x - a.x) * offset) / len;
+      const path = offset
+        ? [
+            a,
+            ...[0.2, 0.8].map((t) => ({
+              x: a.x + (b.x - a.x) * t + dx,
+              y: a.y + (b.y - a.y) * t + dy,
+            })),
+            b,
+          ]
+        : [a, b];
       route.d += path.map((p, j) => `${j ? "L" : "M"}${p.x},${p.y}`).join(" ");
       for (let j = 1; j < path.length; j++) {
         edges.push([path[j - 1], path[j]]);

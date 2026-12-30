@@ -1,4 +1,7 @@
-import { useEffect, useState } from "react";
+import "./lines.css";
+import Notice from "./shared/Notice";
+import useResource from "./shared/useResource";
+import { useState } from "react";
 import { getNetwork } from "./api";
 import Layout from "./Layout";
 import LineBadge from "./LineBadge";
@@ -7,45 +10,30 @@ import { typeLabel } from "./lineStyle";
 import { lineHref } from "./networkSchema";
 
 export default function LinesPage() {
-  const [network, setNetwork] = useState(null);
+  const { data: network, error } = useResource(getNetwork);
   const lines = network?.lines ?? null;
-  const [error, setError] = useState("");
+
   const [hoveredId, setHoveredId] = useState(null);
   const [pinnedId, setPinnedId] = useState(null);
   const activeId = hoveredId ?? pinnedId;
-
-  useEffect(() => {
-    let cancelled = false;
-    getNetwork()
-      .then((data) => {
-        if (cancelled) return;
-        setNetwork(data);
-      })
-      .catch((e) => {
-        if (!cancelled) setError(e.message);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, []);
 
   return (
     <Layout>
       <h1 className="page-title">Linky</h1>
 
       {error ? (
-        <p className="notice notice--error" role="alert">{error}</p>
+        <Notice error>{error.message}</Notice>
       ) : lines === null ? (
-        <p className="notice">Načítám linky…</p>
+        <Notice>Načítám linky…</Notice>
       ) : lines.length === 0 ? (
-        <p className="notice">Zatím tu nejsou žádné linky.</p>
+        <Notice>Zatím tu nejsou žádné linky.</Notice>
       ) : (
         <>
           <ul className="line-list">
             {lines.map((line) => (
               <li key={line.id}>
                 <a
-                  className={activeId === line.id ? "line-card is-active" : "line-card"}
+                  className={activeId === line.id ? "line-card surface is-active" : "line-card surface"}
                   href={lineHref(line)}
                   style={{ "--line-color": line.color }}
                   aria-label={`Linka ${line.number}: ${line.name}, ${typeLabel(line.type)}`}
@@ -64,8 +52,10 @@ export default function LinesPage() {
             ))}
           </ul>
 
-          <section className="network" aria-labelledby="network-title">
-            <h2 id="network-title" className="network__title">Schéma sítě</h2>
+          <section className="network surface" aria-labelledby="network-title">
+            <h2 id="network-title" className="network__title">
+              Schéma sítě
+            </h2>
             <NetworkMap
               lineDetails={lines}
               stops={network.stops}

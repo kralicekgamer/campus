@@ -1,6 +1,12 @@
 // Per-character normalization keeps indexes aligned with the original name (needed for highlighting).
 function normalizeChars(text) {
-  return [...text].map((c) => c.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase() || c);
+  return [...text].map(
+    (c) =>
+      c
+        .normalize("NFD")
+        .replace(/\p{Diacritic}/gu, "")
+        .toLowerCase() || c,
+  );
 }
 
 export function normalize(text) {

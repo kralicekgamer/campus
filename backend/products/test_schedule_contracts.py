@@ -1,4 +1,5 @@
 """Public timetable contracts, admin edits and constraints on disposable databases."""
+
 from datetime import datetime
 from io import StringIO
 from unittest.mock import patch
@@ -23,21 +24,23 @@ class LoopTests(TestCase):
         cls.trip = Trip.objects.create(route=route, vehicle=Vehicle.objects.create(code="X1"))
         # Insert out of order. The first stop also occurs mid-trip and at the terminus.
         for pos in (5, 3, 1, 4, 2):
-            occurrence = RouteStop.objects.create(route=route, position=pos,
-                                                   stop=cls.first if pos % 2 else other)
+            occurrence = RouteStop.objects.create(
+                route=route, position=pos, stop=cls.first if pos % 2 else other
+            )
             minute = 1431 + (pos - 1) * 5
-            StopTime.objects.create(trip=cls.trip, route_stop=occurrence,
-                                    arrival_time=minute, departure_time=minute + 1)
+            StopTime.objects.create(
+                trip=cls.trip, route_stop=occurrence, arrival_time=minute, departure_time=minute + 1
+            )
 
     def test_summary_matches_detail_and_directions_keep_distinct_contracts(self):
-        summary, = self.client.get(f"/api/v1/lines/{self.line.pk}/trips").json()
+        (summary,) = self.client.get(f"/api/v1/lines/{self.line.pk}/trips").json()
         detail = self.client.get(f"/api/v1/trips/{self.trip.pk}").json()
         ordered = detail.pop("stops")
         self.assertEqual(detail, summary)
         self.assertEqual(summary["route_id"], self.trip.route_id)
         self.assertEqual(summary["line"]["id"], self.line.pk)
         self.assertEqual(summary["direction"], "outbound")
-        route, = self.client.get(f"/api/v1/lines/{self.line.pk}").json()["routes"]
+        (route,) = self.client.get(f"/api/v1/lines/{self.line.pk}").json()["routes"]
         self.assertEqual(route["direction"], self.first.name)
         self.assertEqual([s["stop_order"] for s in ordered], [1, 2, 3, 4, 5])
         self.assertEqual([s["stop"]["id"] for s in ordered], [s["id"] for s in route["stops"]])
@@ -46,8 +49,10 @@ class LoopTests(TestCase):
 
     def test_only_final_occurrence_excluded_and_departures_sorted_across_midnight(self):
         rows = self.client.get(f"/api/v1/stops/{self.first.pk}/departures").json()
-        self.assertEqual([(r["trip_id"], r["departure_day_offset"], r["departure_time"]) for r in rows],
-                         [(self.trip.pk, 0, "23:52"), (self.trip.pk, 1, "00:02")])
+        self.assertEqual(
+            [(r["trip_id"], r["departure_day_offset"], r["departure_time"]) for r in rows],
+            [(self.trip.pk, 0, "23:52"), (self.trip.pk, 1, "00:02")],
+        )
 
     def test_empty_lists_for_existing_entities_after_trip_deletion(self):
         self.trip.delete()
@@ -58,7 +63,13 @@ class LoopTests(TestCase):
     def test_invalid_missing_and_read_only(self):
         for template in ("lines/{}/trips", "trips/{}", "stops/{}/departures"):
             path = "/api/v1/" + template
-            for value, expected in (("x", 400), ("0", 400), ("-1", 400), (2**63, 400), (2**62, 404)):
+            for value, expected in (
+                ("x", 400),
+                ("0", 400),
+                ("-1", 400),
+                (2**63, 400),
+                (2**62, 404),
+            ):
                 with self.subTest(path=path, value=value):
                     response = self.client.get(path.format(value))
                     self.assertEqual(response.status_code, expected)
@@ -68,11 +79,22 @@ class LoopTests(TestCase):
     def test_database_guards_even_when_model_save_is_bypassed(self):
         row = StopTime.objects.first()
         with self.assertRaises(IntegrityError), transaction.atomic():
-            StopTime.objects.bulk_create([StopTime(trip=self.trip, route_stop=row.route_stop,
-                                                   arrival_time=5, departure_time=6)])
+            StopTime.objects.bulk_create(
+                [
+                    StopTime(
+                        trip=self.trip, route_stop=row.route_stop, arrival_time=5, departure_time=6
+                    )
+                ]
+            )
         for arrival, departure in ((12, 11), (2879, 2880)):
-            with self.subTest(arrival=arrival), self.assertRaises(IntegrityError), transaction.atomic():
-                StopTime.objects.filter(pk=row.pk).update(arrival_time=arrival, departure_time=departure)
+            with (
+                self.subTest(arrival=arrival),
+                self.assertRaises(IntegrityError),
+                transaction.atomic(),
+            ):
+                StopTime.objects.filter(pk=row.pk).update(
+                    arrival_time=arrival, departure_time=departure
+                )
         self.assertEqual(StopTime.objects.count(), 5)
 
 

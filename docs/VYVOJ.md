@@ -1,5 +1,19 @@
 # Vývoj a provoz
 
+## Formátování a kontrola kódu
+
+Ve `frontend/` nainstaluj závislosti příkazem `npm ci`. Příkaz `npm run format:check` zkontroluje formát bez zápisu a `npm run format` opraví soubory přes Prettier. Generovaná data mapy v JSON zůstávají beze změny.
+
+V adresáři `backend/` použij aktivní virtuální prostředí s Pythonem 3.12. Vývojové závislosti zahrnují i běžné závislosti serveru.
+
+```sh
+python -m pip install -r requirements-dev.txt
+python -m ruff check .
+python -m ruff format --check .
+```
+
+Příkaz `python -m ruff format .` zapíše změny formátování. Ruff vynechá migrace a datové soubory. Po úpravě kódu pokračuj podle [příručky testů](TESTY.md).
+
 ## Lokální spuštění s Dockerem
 
 Potřebuješ Docker s příkazem `docker compose` a běžícím enginem pro linuxové kontejnery. Na Windows použij Docker Desktop v režimu Linux containers. Na Linuxu použij Docker Engine s Compose. Příkazy spouštěj v kořeni repozitáře.

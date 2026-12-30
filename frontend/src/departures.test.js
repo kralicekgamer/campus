@@ -40,9 +40,12 @@ test("Při obratu je v zastávce jen první výskyt na okružní trase", () => {
   const loop = [row(3, "08:00", "08:00"), row(3, "08:20", "08:20")];
   const waiting = new Map([[3, "08:00"]]);
   const { shown } = departureWindow(loop, 475, 0, 6, waiting);
-  assert.deepEqual(shown.map(t => t.here), [true, false]);
+  assert.deepEqual(
+    shown.map((t) => t.here),
+    [true, false],
+  );
   const later = departureWindow(loop, 481, 0, 6, waiting);
-  assert.ok(later.shown.every(t => !t.here));
+  assert.ok(later.shown.every((t) => !t.here));
 });
 
 test("Prázdná tabule nemá další stránku", () => {
@@ -52,7 +55,14 @@ test("Prázdná tabule nemá další stránku", () => {
 test("Před půlnocí se odjezdy dalšího dne řadí až za dnešní", () => {
   const input = [row(3, "00:02", "00:02"), row(2, "23:59", "23:59"), row(1, "23:52", "23:52")];
   const { shown, more } = departureWindow(input, 1438, 1, 2);
-  assert.deepEqual(shown.map(t => [t.trip_id, t.day, t.wait]), [[1, 0, -6], [2, 0, 1], [3, 1, 4]]);
+  assert.deepEqual(
+    shown.map((t) => [t.trip_id, t.day, t.wait]),
+    [
+      [1, 0, -6],
+      [2, 0, 1],
+      [3, 1, 4],
+    ],
+  );
   assert.equal(more, true);
   assert.equal(departureWindow(input, 1438, 1, 3).more, false);
 });

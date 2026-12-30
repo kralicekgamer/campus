@@ -30,7 +30,11 @@ function mapSeedPreview() {
         const tempDir = mkdtempSync(join(tmpdir(), "campus-map-seed-"));
         const outputFile = join(tempDir, "map.json");
         try {
-          execFileSync(process.execPath, [resolve(root, "src/map/data/generate.mjs"), String(seed), outputFile], { timeout: 90000 });
+          execFileSync(
+            process.execPath,
+            [resolve(root, "src/map/data/generate.mjs"), String(seed), outputFile],
+            { timeout: 90000 },
+          );
           response.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
           response.end(readFileSync(outputFile, "utf8"));
         } catch (error) {

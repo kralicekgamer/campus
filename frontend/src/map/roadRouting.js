@@ -11,7 +11,9 @@ function projection(p, a, b) {
   const dx = b.x - a.x;
   const dy = b.y - a.y;
   const lengthSquared = dx * dx + dy * dy;
-  const t = lengthSquared ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lengthSquared)) : 0;
+  const t = lengthSquared
+    ? Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / lengthSquared))
+    : 0;
   const projected = { x: a.x + dx * t, y: a.y + dy * t };
   return { t, point: projected, distance: distance(p, projected) };
 }
@@ -37,11 +39,23 @@ function intersectSegments(first, second) {
 }
 
 function roadSegments(roads) {
-  return roads.flatMap((road) => road.points.slice(1).map((coords, index) => {
-    const a = point(road.points[index]);
-    const b = point(coords);
-    return { a, b, cuts: [{ t: 0, p: a }, { t: 1, p: b }] };
-  }).filter((segment) => distance(segment.a, segment.b) > EPS));
+  return roads.flatMap((road) =>
+    road.points
+      .slice(1)
+      .map((coords, index) => {
+        const a = point(road.points[index]);
+        const b = point(coords);
+        return {
+          a,
+          b,
+          cuts: [
+            { t: 0, p: a },
+            { t: 1, p: b },
+          ],
+        };
+      })
+      .filter((segment) => distance(segment.a, segment.b) > EPS),
+  );
 }
 
 function buildGraph(map) {
@@ -49,12 +63,19 @@ function buildGraph(map) {
   // Split crossing streets into shared graph nodes so a route can turn at junctions.
   for (let i = 0; i < segments.length; i += 1) {
     const a = segments[i];
-    const minAx = Math.min(a.a.x, a.b.x), maxAx = Math.max(a.a.x, a.b.x);
-    const minAy = Math.min(a.a.y, a.b.y), maxAy = Math.max(a.a.y, a.b.y);
+    const minAx = Math.min(a.a.x, a.b.x),
+      maxAx = Math.max(a.a.x, a.b.x);
+    const minAy = Math.min(a.a.y, a.b.y),
+      maxAy = Math.max(a.a.y, a.b.y);
     for (let j = i + 1; j < segments.length; j += 1) {
       const b = segments[j];
-      if (Math.max(b.a.x, b.b.x) < minAx - EPS || Math.min(b.a.x, b.b.x) > maxAx + EPS
-        || Math.max(b.a.y, b.b.y) < minAy - EPS || Math.min(b.a.y, b.b.y) > maxAy + EPS) continue;
+      if (
+        Math.max(b.a.x, b.b.x) < minAx - EPS ||
+        Math.min(b.a.x, b.b.x) > maxAx + EPS ||
+        Math.max(b.a.y, b.b.y) < minAy - EPS ||
+        Math.min(b.a.y, b.b.y) > maxAy + EPS
+      )
+        continue;
       const intersection = intersectSegments(a, b);
       if (!intersection) continue;
       addCut(a, intersection.t, intersection.point);
@@ -64,10 +85,15 @@ function buildGraph(map) {
 
   const stops = map.stops ?? [];
   const transform = map.stopTransform ?? { scale: 1, offset: { x: 0, y: 0 } };
-  const stopPoints = new Map(stops.map((stop) => [String(stop.id), {
-    x: stop.x * transform.scale + transform.offset.x,
-    y: stop.y * transform.scale + transform.offset.y,
-  }]));
+  const stopPoints = new Map(
+    stops.map((stop) => [
+      String(stop.id),
+      {
+        x: stop.x * transform.scale + transform.offset.x,
+        y: stop.y * transform.scale + transform.offset.y,
+      },
+    ]),
+  );
   const stopCuts = new Map();
   for (const [id, stopPoint] of stopPoints) {
     let best = null;
@@ -154,16 +180,19 @@ export function buildLineRoutes(map) {
         graph.stopNodes.get(String(stopIds[i - 1])),
         graph.stopNodes.get(String(stopIds[i])),
       );
-      segments.push(section.map(p => [p.x,p.y]));
+      segments.push(section.map((p) => [p.x, p.y]));
       if (section.length < 2) continue;
-      sections.push(section.map((p, index) =>
-        `${index ? "L" : "M"}${p.x.toFixed(3)},${p.y.toFixed(3)}`).join(" "));
+      sections.push(
+        section.map((p, index) => `${index ? "L" : "M"}${p.x.toFixed(3)},${p.y.toFixed(3)}`).join(" "),
+      );
     }
     if (!sections.length) return [];
-    return [{
-      ...line,
-      sections: segments,
-      path: sections.join(" "),
-    }];
+    return [
+      {
+        ...line,
+        sections: segments,
+        path: sections.join(" "),
+      },
+    ];
   });
 }

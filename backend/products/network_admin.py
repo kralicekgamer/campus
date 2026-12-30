@@ -8,8 +8,9 @@ from rest_framework.response import Response
 
 from .models import Line, Route, RouteStop, Stop
 from .network import refresh_transfers, replace_placements, replace_routes
+from .permissions import AdminPermission
 from .serializers import LineSerializer, StopSerializer
-from .views import LineViewSet, StopAdminKeyPermission, StopViewSet
+from .views import LineViewSet, StopViewSet
 
 
 class StrictInput:
@@ -73,9 +74,21 @@ class AdminStopSerializer(NetworkSerializer, serializers.ModelSerializer):
 
     class Meta:
         model = Stop
-        fields = ["id", "name", "image_url", "x", "y", "wheelchair_accessible",
-                  "has_shelter", "has_bench", "has_ticket_machine", "has_display",
-                  "has_wifi", "is_on_request", "placements"]
+        fields = [
+            "id",
+            "name",
+            "image_url",
+            "x",
+            "y",
+            "wheelchair_accessible",
+            "has_shelter",
+            "has_bench",
+            "has_ticket_machine",
+            "has_display",
+            "has_wifi",
+            "is_on_request",
+            "placements",
+        ]
 
     def validate_image_url(self, value):
         if value and not value.startswith("/images/"):
@@ -92,7 +105,11 @@ class AdminStopSerializer(NetworkSerializer, serializers.ModelSerializer):
     def to_representation(self, instance):
         data = super().to_representation(instance)
         data["placements"] = [
-            {"line_id": row.route.line_id, "direction": row.route.direction, "position": row.position}
+            {
+                "line_id": row.route.line_id,
+                "direction": row.route.direction,
+                "position": row.position,
+            }
             for row in instance.route_stops.all()
         ]
         data["is_transfer"] = len({p["line_id"] for p in data["placements"]}) > 1
@@ -128,15 +145,13 @@ class AdminLineSerializer(NetworkSerializer, LineSerializer):
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
-        data["routes"] = {route.direction: [row.stop_id for row in route.route_stops.all()]
-                          for route in instance.routes.all()}
+        data["routes"] = {
+            route.direction: [row.stop_id for row in route.route_stops.all()]
+            for route in instance.routes.all()
+        }
         if "outbound" in data["routes"]:
             data["routes"].setdefault("inbound", None)
         return data
-
-
-class AdminPermission(StopAdminKeyPermission):
-    require_key = True
 
 
 class AdminNetwork:
@@ -163,7 +178,8 @@ class AdminNetwork:
 class AdminStops(AdminNetwork, StopViewSet):
     serializer_class = AdminStopSerializer
     queryset = Stop.objects.order_by("id").prefetch_related(
-        Prefetch("route_stops", queryset=RouteStop.objects.select_related("route")))
+        Prefetch("route_stops", queryset=RouteStop.objects.select_related("route"))
+    )
 
 
 class AdminLines(AdminNetwork, LineViewSet):

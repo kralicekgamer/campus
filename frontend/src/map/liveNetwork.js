@@ -19,13 +19,15 @@ export function liveNetwork(map, network) {
       if (seen.has(ids.join(","))) continue;
       seen.add(ids.join(","));
       seen.add([...ids].reverse().join(","));
-      const stored = map.lines.find((candidate) =>
-        candidate.stops.length === ids.length && ids.every((id, i) => {
-          const current = byId.get(id);
-          const ref = original.get(id);
-          return candidate.stops[i] === id && current && ref &&
-            current.x === ref.x && current.y === ref.y;
-        }));
+      const stored = map.lines.find(
+        (candidate) =>
+          candidate.stops.length === ids.length &&
+          ids.every((id, i) => {
+            const current = byId.get(id);
+            const ref = original.get(id);
+            return candidate.stops[i] === id && current && ref && current.x === ref.x && current.y === ref.y;
+          }),
+      );
       lines.push({ ...line, routeId: route.id, stops: ids, points: stored?.points });
     }
     for (const stopId of servedStops) byId.get(stopId)?.lines.push(badge);

@@ -84,7 +84,9 @@
   border-radius: var(--radius);
   background: none;
   color: var(--tda-white);
-  font: 400 1rem "Dosis", sans-serif;
+  font:
+    400 1rem "Dosis",
+    sans-serif;
   letter-spacing: 0.08em;
   cursor: pointer;
 }

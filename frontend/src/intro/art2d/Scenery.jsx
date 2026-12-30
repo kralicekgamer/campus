@@ -4,8 +4,18 @@ import { ROAD_Y } from "../introGeometry";
 
 // Silueta kampusu za silnicí: [x, šířka, výška] v jednotkách světa.
 export const BUILDINGS = [
-  [-88, 9, 8], [-78, 6, 12], [-71, 10, 7], [-60, 7, 14.5], [-52, 11, 9], [-40, 6, 16],
-  [-33, 9, 10.5], [-23, 7, 14], [-15, 11, 8], [-3, 7, 12.5], [5, 10, 7.5], [16, 8, 11],
+  [-88, 9, 8],
+  [-78, 6, 12],
+  [-71, 10, 7],
+  [-60, 7, 14.5],
+  [-52, 11, 9],
+  [-40, 6, 16],
+  [-33, 9, 10.5],
+  [-23, 7, 14],
+  [-15, 11, 8],
+  [-3, 7, 12.5],
+  [5, 10, 7.5],
+  [16, 8, 11],
 ];
 export const TREES = [-80, -62.5, -42, -24.5, -5, 13.5];
 
@@ -14,7 +24,15 @@ function City() {
     <>
       {BUILDINGS.map(([x, width, height], i) => (
         <g key={x}>
-          <rect x={x} y={ROAD_Y - height} width={width} height={height} rx="0.7" fill="#ffffff" fillOpacity={i % 2 ? 0.07 : 0.11} />
+          <rect
+            x={x}
+            y={ROAD_Y - height}
+            width={width}
+            height={height}
+            rx="0.7"
+            fill="#ffffff"
+            fillOpacity={i % 2 ? 0.07 : 0.11}
+          />
           {Array.from({ length: Math.floor(height / 2.6) * 3 }, (_, w) => (
             <rect
               key={w}

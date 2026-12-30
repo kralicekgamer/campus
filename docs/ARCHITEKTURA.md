@@ -17,13 +17,15 @@ flowchart TD
 | Oblast | Kde začít |
 | --- | --- |
 | Vstup a URL webu | `frontend/src/main.jsx` vybírá stránku podle `pathname`. Neznámá cesta zobrazí úvod. |
-| Stránky, navigace a data | `*Page.jsx`, `Layout.jsx`, `api.js`, `search.js`. |
-| Odjezdy a detail spoje | `StopDetailPage.jsx`, `Timetable.jsx`, `departures.js`, `tripProgress.js`, `backend/products/timetable.py` |
+| Stránky, navigace a data | `*Page.jsx`, `Layout.jsx`, `api.js`, `search.js`. Načítání zdrojů a linek zastávky sdílejí stránky přes `shared/useResource.js` a `shared/useStopLines.js`. |
+| Vzhled | `index.css` obsahuje společné barvy, rozměry a prvky. Pravidla pro jednotlivé stránky jsou v souborech CSS vedle komponent. `shared/Notice.jsx` rozlišuje stav načítání, prázdný výsledek a chybu podle předaného obsahu a příznaku `error`. |
+| Spojení | `ConnectionsPage.jsx` načte zastávky a dotaz z URL. V adresáři `connections/` zpracuje `SearchForm.jsx` zadání, `Results.jsx` postupně načítá výsledky a `ConnectionCard.jsx` vykreslí jednu cestu. |
+| Odjezdy a detail spoje | `StopDetailPage.jsx`, `timetable/Board.jsx`, `Timetable.jsx`, `timetable/useSchedule.jsx`, `departures.js`, `tripProgress.js`, `backend/products/timetable.py` |
 | Schéma a průběh linky | `NetworkMap.jsx` s `networkSchema.js`, `RouteDiagram.jsx` s `lineRoutes.js`. |
 | Mapa a ovládání | `map/CampusMap.jsx`, `MapCanvas.jsx`, komponenty vrstev a `viewBox.js`. |
 | Integrace mapy se sítí | `map/liveNetwork.js` a `map/roadRouting.js`. |
 | Náhledy zastávek | `StopImage.jsx`, `frontend/public/images/stops/`, datová migrace `0010_stop_previews.py` a seed zastávek. |
-| API | `backend/buffet/urls.py`, `products/views.py`, `serializers.py`, `network_admin.py`. |
+| API | `backend/buffet/urls.py` směruje požadavky. V `backend/products/` obsluhuje síť `views.py`, administraci `network_admin.py`, oprávnění `permissions.py` a původní API produktů a týmu `products_api.py`. Tvar odpovědí určuje také `serializers.py`. |
 | Databáze | `backend/products/models.py`, `migrations/`, `network.py`. |
 | Samostatné návrhy úvodu | `campus-3d.html`, `campus-navrh.html`. Produkční úvod je v `App.jsx`. |
 

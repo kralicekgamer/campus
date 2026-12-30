@@ -1,0 +1,317 @@
+/* Seznam zastávek */
+.stop-grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr));
+  gap: var(--space-4);
+}
+
+.stop-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  border-radius: var(--radius);
+
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.stop-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-raised);
+}
+
+.stop-image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  background: var(--tda-blue);
+}
+
+.stop-image--empty {
+  display: grid;
+  place-items: center;
+}
+
+.stop-image--empty img {
+  width: 25%;
+  opacity: 0.9;
+}
+
+.stop-card__name {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--tda-blue-dark);
+  overflow-wrap: anywhere;
+}
+
+.stop-card__name::after {
+  content: "→";
+  color: var(--tda-blue);
+  transition: transform 0.15s ease;
+}
+
+.stop-card:hover .stop-card__name::after {
+  transform: translateX(4px);
+}
+
+/* Odkaz na detail zastávky: obrázek a název. Linky jsou samostatné odkazy pod ním. */
+.stop-card__link {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  text-decoration: none;
+}
+
+/* Linky obsluhující zastávku: barva a označení z API, každá vede na /linky/{id} */
+.stop-card__lines {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 0 var(--space-4) var(--space-3);
+}
+
+/* Plný zaoblený obdélník: tučné označení linky a malá šipka ↗ */
+.stop-card__line {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 6px;
+  font-size: 1rem;
+  font-weight: 700;
+  line-height: 1;
+  text-decoration: none;
+  transition: filter 0.15s ease;
+}
+
+.stop-card__line-icon {
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.stop-card__line:hover {
+  filter: brightness(0.92);
+}
+
+.stop-card__line:focus-visible {
+  outline: 3px solid var(--tda-blue-dark);
+  outline-offset: 2px;
+}
+
+/* Vyhledávání */
+.stops-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}
+
+.stops-heading .page-title {
+  margin: 0;
+}
+
+.search {
+  position: relative;
+  width: min(48%, 360px);
+}
+
+@media (min-width: 960px) {
+  .search {
+    width: calc((100% - 2 * var(--space-4)) / 3);
+  }
+}
+
+@media (max-width: 600px) {
+  .stops-heading {
+    flex-direction: column;
+    align-items: stretch;
+    margin-bottom: 18px;
+  }
+  .search {
+    width: 100%;
+  }
+}
+
+.search svg {
+  position: absolute;
+  left: 17px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--tda-blue-dark);
+  pointer-events: none;
+}
+
+.search input {
+  display: block;
+  width: 100%;
+  font:
+    500 1.15rem/1.4 "Dosis",
+    sans-serif;
+  padding: 11px 16px 11px 48px;
+  border: 1px solid #bdd5e7;
+  border-radius: var(--control-radius);
+  background: var(--tda-white);
+  color: var(--tda-black);
+}
+
+.search input::placeholder {
+  color: #46627a;
+  opacity: 1;
+}
+
+.search input:focus-visible {
+  border-color: var(--tda-blue);
+  outline: 3px solid var(--tda-green);
+  outline-offset: 2px;
+}
+
+mark {
+  background: var(--tda-green);
+  color: inherit;
+  border-radius: 4px;
+}
+
+/* Štítek „Na znamení“ přes obrázek karty */
+.badge {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  padding: var(--space-1) var(--space-3);
+  border-radius: 999px;
+  background: var(--warning-red);
+  color: var(--tda-white);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  box-shadow: 0 2px 6px rgb(26 26 26 / 0.2);
+}
+
+.stop-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.stop-detail .stop-image {
+  border-radius: var(--radius);
+}
+
+.stop-detail__lines {
+  margin-bottom: var(--space-4);
+}
+
+.stop-detail__lines ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  list-style: none;
+}
+
+.stop-detail__lines a {
+  display: block;
+  border-radius: 50%;
+  text-decoration: none;
+}
+
+.stop-detail__lines a:hover,
+.stop-detail__lines a:focus-visible {
+  outline: 2px solid var(--tda-blue-dark);
+  outline-offset: 3px;
+}
+
+.features {
+  list-style: none;
+  display: grid;
+  gap: var(--space-2);
+}
+
+.feature {
+  padding: 6px 12px;
+  border-radius: var(--control-radius);
+  background: var(--tda-white);
+  color: #5c5c5c;
+}
+
+.feature--warning {
+  background: var(--warning-red);
+  color: var(--tda-white);
+  font-weight: 700;
+}
+
+.feature--yes {
+  background: #e2f8ee;
+  color: #15583b;
+  font-weight: 600;
+}
+
+@media (max-width: 720px) {
+  .stop-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.stop-card__link:focus-visible {
+  outline-offset: -4px;
+  border-radius: var(--radius);
+}
+.stop-detail .page-title {
+  margin-bottom: var(--space-3);
+}
+.stop-detail__lines .line-card__number {
+  width: 42px;
+  height: 42px;
+  font-size: 1.25rem;
+}
+.stop-detail .stop-image {
+  height: 100%;
+  min-height: 0;
+  max-height: 430px;
+}
+.features {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 195px), 1fr));
+}
+@media (max-width: 720px) {
+  .stop-detail .stop-image {
+    height: auto;
+    max-height: 210px;
+  }
+  .features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    font-size: 0.92rem;
+  }
+  .feature {
+    padding: 6px;
+  }
+  .stop-detail__lines {
+    margin-bottom: 16px;
+  }
+  .stop-detail {
+    gap: 16px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .stop-card,
+  .stop-card__name::after {
+    transition: none;
+  }
+  .stop-card:hover,
+  .stop-card:hover .stop-card__name::after {
+    transform: none;
+  }
+}

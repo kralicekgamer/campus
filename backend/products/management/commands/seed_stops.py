@@ -11,7 +11,14 @@ CSV_PATH = DATA_DIR / "stops.csv"
 # Our own extension (Wi-Fi, on-request stops); kept apart so the assignment's stops.csv stays untouched
 FEATURES_PATH = DATA_DIR / "stop_features.csv"
 FEATURE_FIELDS = ["has_wifi", "is_on_request"]
-BOOL_FIELDS = ["is_transfer", "wheelchair_accessible", "has_shelter", "has_bench", "has_ticket_machine", "has_display"]
+BOOL_FIELDS = [
+    "is_transfer",
+    "wheelchair_accessible",
+    "has_shelter",
+    "has_bench",
+    "has_ticket_machine",
+    "has_display",
+]
 
 
 def image_url_for(name):
@@ -43,13 +50,16 @@ class Command(BaseCommand):
         for row in rows:
             defaults = {
                 "name": row["name"].strip(),
-                "image_url": row["image_url"].strip() or (image_url_for(row["name"]) if row["name"] in photographed else None),
+                "image_url": row["image_url"].strip()
+                or (image_url_for(row["name"]) if row["name"] in photographed else None),
                 "x": float(row["x"]),
                 "y": float(row["y"]),
                 **{field: parse_bool(row[field]) for field in BOOL_FIELDS},
             }
             extra = features.get(int(row["id"]), {})
-            defaults.update({field: parse_bool(extra.get(field, "false")) for field in FEATURE_FIELDS})
+            defaults.update(
+                {field: parse_bool(extra.get(field, "false")) for field in FEATURE_FIELDS}
+            )
             Stop.objects.update_or_create(id=int(row["id"]), defaults=defaults)
 
         self.stdout.write(self.style.SUCCESS(f"Seeded {len(rows)} stops."))

@@ -1,0 +1,83 @@
+/* Hlavička jako v manuálu: tmavě modrý pruh s bílým logem */
+.site-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding: var(--space-3) var(--gutter);
+  background: linear-gradient(90deg, var(--tda-blue-dark) 0 50%, var(--tda-blue) 50% 100%);
+}
+
+.site-logo img {
+  display: block;
+  height: 48px;
+  width: auto;
+}
+
+.site-menu-toggle {
+  display: none;
+}
+
+.site-header :focus-visible {
+  outline-color: var(--tda-green);
+}
+.site-nav {
+  display: flex;
+  gap: var(--space-4);
+}
+.site-nav a {
+  display: flex;
+  align-items: center;
+  padding-bottom: 6px;
+  min-height: 44px;
+  font-size: 1rem;
+  color: var(--tda-white);
+  font-weight: 300;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  text-decoration: none;
+}
+.site-nav a:hover,
+.site-nav a[aria-current] {
+  text-decoration: underline 2px var(--tda-green);
+  text-underline-offset: 0.45em;
+}
+.site-menu-toggle:hover {
+  background: #ffffff1a;
+}
+/* Na mobilu se navigace rozbaluje pod záhlavím. */
+@media (max-width: 720px) {
+  .site-header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: var(--space-2) var(--space-4);
+    background: var(--tda-blue-dark);
+  }
+
+  .site-menu-toggle {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 1px solid currentColor;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--tda-white);
+    cursor: pointer;
+  }
+
+  .site-nav {
+    display: none;
+    grid-column: 1 / -1;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .site-menu-toggle[aria-expanded="true"] + .site-nav {
+    display: flex;
+  }
+
+  .site-nav a {
+    padding: var(--space-2) 0;
+  }
+}

@@ -1,5 +1,5 @@
-from io import StringIO
 import os
+from io import StringIO
 from unittest.mock import patch
 
 from django.core.management import call_command
@@ -25,8 +25,13 @@ class NetworkContractTests(TestCase):
     def create_line(self, number, routes):
         response = self.admin.post(
             "/api/v1/admin/lines",
-            {"number": number, "name": f"Line {number}", "type": "bus",
-             "color": "#123456", "routes": routes},
+            {
+                "number": number,
+                "name": f"Line {number}",
+                "type": "bus",
+                "color": "#123456",
+                "routes": routes,
+            },
             format="json",
         )
         self.assertEqual(response.status_code, 201, response.content)
@@ -36,6 +41,24 @@ class NetworkContractTests(TestCase):
         response = self.public.get("/api/v1/network")
         self.assertEqual(response.status_code, 200, response.content)
         return response.json()
+
+    def test_network_ids_and_authentication(self):
+        for resource, missing in (("lines", "Line not found"), ("stops", "Stop not found.")):
+            for prefix, client in (("", self.public), ("admin/", self.admin)):
+                url = f"/api/v1/{prefix}{resource}/"
+                for invalid in ("0", "00", "-1", "abc", "1a"):
+                    with self.subTest(url=url, invalid=invalid):
+                        response = client.get(url + invalid)
+                        self.assertEqual(response.status_code, 400)
+                        self.assertIn(f"Invalid {resource[:-1]} ID.", response.json()["error"])
+                response = client.get(url + str(2**63))
+                self.assertEqual(response.status_code, 404)
+                self.assertEqual(response.json(), {"error": missing})
+            denied = self.public.get(f"/api/v1/admin/{resource}/abc")
+            self.assertEqual(denied.status_code, 401)
+            self.assertEqual(denied["WWW-Authenticate"], "Bearer")
+        response = self.public.get(f"/api/v1/stops/00{self.first.pk}")
+        self.assertEqual(response.json()["id"], self.first.pk)
 
     def test_public_snapshot_keeps_loop_order_and_exposes_extended_features(self):
         stop_ids = [self.first.pk, self.middle.pk, self.first.pk, self.last.pk]
@@ -53,7 +76,7 @@ class NetworkContractTests(TestCase):
         detail = self.public.get(f"/api/v1/lines/{line}")
         self.assertEqual(detail.status_code, 200)
         self.assertEqual(snapshot["lines"], [detail.json()])
-        route, = detail.json()["routes"]
+        (route,) = detail.json()["routes"]
         self.assertEqual(route["direction"], self.last.name)
         self.assertEqual([stop["id"] for stop in route["stops"]], stop_ids)
         self.assertEqual([stop["position"] for stop in route["stops"]], [1, 2, 3, 4])
@@ -68,13 +91,18 @@ class NetworkContractTests(TestCase):
 
         stop_response = self.admin.patch(stop_url, {"name": "Renamed"}, format="json")
         self.assertEqual(stop_response.status_code, 200, stop_response.content)
-        self.assertCountEqual(stop_response.json()["placements"], [
-            {"line_id": line, "direction": "outbound", "position": 2},
-            {"line_id": line, "direction": "inbound", "position": 1},
-        ])
+        self.assertCountEqual(
+            stop_response.json()["placements"],
+            [
+                {"line_id": line, "direction": "outbound", "position": 2},
+                {"line_id": line, "direction": "inbound", "position": 1},
+            ],
+        )
         line_response = self.admin.patch(line_url, {"name": "Renamed line"}, format="json")
         self.assertEqual(line_response.status_code, 200, line_response.content)
-        self.assertEqual(line_response.json()["routes"]["outbound"], [self.first.pk, self.middle.pk])
+        self.assertEqual(
+            line_response.json()["routes"]["outbound"], [self.first.pk, self.middle.pk]
+        )
 
         detached = self.admin.patch(stop_url, {"placements": []}, format="json")
         self.assertEqual(detached.status_code, 200, detached.content)
@@ -91,13 +119,17 @@ class NetworkContractTests(TestCase):
         before = self.snapshot()
         url = f"/api/v1/admin/stops/{self.middle.pk}"
 
-        response = self.admin.patch(url, {
-            "name": "Must not persist",
-            "placements": [
-                {"line_id": first_line, "direction": "outbound", "position": 1},
-                {"line_id": other_line, "direction": "outbound", "position": 100},
-            ],
-        }, format="json")
+        response = self.admin.patch(
+            url,
+            {
+                "name": "Must not persist",
+                "placements": [
+                    {"line_id": first_line, "direction": "outbound", "position": 1},
+                    {"line_id": other_line, "direction": "outbound", "position": 100},
+                ],
+            },
+            format="json",
+        )
 
         self.assertEqual(response.status_code, 400)
         self.assertIsInstance(response.json()["error"], str)
@@ -164,25 +196,33 @@ class NetworkInitializationContractTests(TestCase):
 
 class ProductCompatibilityTests(TestCase):
     def test_product_crud_preserves_legacy_status_and_payload(self):
-        response = self.client.post("/api/product", {"name": "Coffee", "cost": 25},
-                                    content_type="application/json")
+        response = self.client.post(
+            "/api/product", {"name": "Coffee", "cost": 25}, content_type="application/json"
+        )
         self.assertEqual(response.status_code, 200, response.content)
         product = response.json()
         self.assertEqual(product, {"id": product["id"], "name": "Coffee", "cost": 25})
         detail_url = f"/api/product/{product['id']}"
 
-        updated = self.client.put(detail_url, {"name": "Tea", "cost": 20},
-                                  content_type="application/json")
+        updated = self.client.put(
+            detail_url, {"name": "Tea", "cost": 20}, content_type="application/json"
+        )
         self.assertEqual(updated.status_code, 200, updated.content)
-        self.assertEqual(self.client.get("/api/product").json(), [
-            {"id": product["id"], "name": "Tea", "cost": 20},
-        ])
+        self.assertEqual(
+            self.client.get("/api/product").json(),
+            [
+                {"id": product["id"], "name": "Tea", "cost": 20},
+            ],
+        )
 
         for _ in range(2):
             deleted = self.client.delete(detail_url)
             self.assertEqual(deleted.status_code, 200)
-            self.assertEqual(deleted.json(), {"message": "Product was deleted permanently from DB."})
+            self.assertEqual(
+                deleted.json(), {"message": "Product was deleted permanently from DB."}
+            )
         self.assertEqual(self.client.get("/api/product").json(), [])
-        missing = self.client.put(detail_url, {"name": "Tea", "cost": 20},
-                                  content_type="application/json")
+        missing = self.client.put(
+            detail_url, {"name": "Tea", "cost": 20}, content_type="application/json"
+        )
         self.assertEqual(missing.status_code, 404)

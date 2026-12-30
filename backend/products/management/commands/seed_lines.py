@@ -4,8 +4,8 @@ from pathlib import Path
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
-from products.network import replace_stops
 from products.models import Line, Route, Stop
+from products.network import replace_stops
 
 DATA_PATH = Path(__file__).resolve().parents[2] / "data" / "lines.json"
 
@@ -21,7 +21,9 @@ class Command(BaseCommand):
         stops_by_name = {stop.name: stop for stop in Stop.objects.all()}
         missing = sorted({name for line in lines for name in line["stops"]} - stops_by_name.keys())
         if missing:
-            raise CommandError(f"Unknown stops in lines.json (run seed_stops first?): {', '.join(missing)}")
+            raise CommandError(
+                f"Unknown stops in lines.json (run seed_stops first?): {', '.join(missing)}"
+            )
 
         for data in lines:
             line, _ = Line.objects.update_or_create(

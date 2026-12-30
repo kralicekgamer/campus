@@ -1,6 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { LOOP_END, LOOP_START, RAYS, STOPS, distanceAtX, mixCamera, pointAt, routeSlice } from "./introGeometry.js";
+import {
+  LOOP_END,
+  LOOP_START,
+  RAYS,
+  STOPS,
+  distanceAtX,
+  mixCamera,
+  pointAt,
+  routeSlice,
+} from "./introGeometry.js";
 
 test("každý paprsek znaku má na smyčce zastávku, seřazené podle jízdy", () => {
   assert.equal(STOPS.length, RAYS.length);
@@ -28,7 +37,8 @@ test("kamera začíná a končí přesně v zadaných záběrech", () => {
 test("výřez trasy má správnou délku a prázdný úsek nic nekreslí", () => {
   const slice = routeSlice(LOOP_START, LOOP_END);
   let length = 0;
-  for (let i = 1; i < slice.length; i += 1) length += Math.hypot(slice[i].x - slice[i - 1].x, slice[i].y - slice[i - 1].y);
+  for (let i = 1; i < slice.length; i += 1)
+    length += Math.hypot(slice[i].x - slice[i - 1].x, slice[i].y - slice[i - 1].y);
   assert.ok(Math.abs(length - (LOOP_END - LOOP_START)) < 1e-6);
   assert.deepEqual(routeSlice(20, 10), []);
 });

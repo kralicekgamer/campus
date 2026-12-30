@@ -1,18 +1,23 @@
-import { useEffect, useState } from "react";
-import { NotFoundError, getLine, getStopLines } from "./api";
+import "./lines.css";
+import Notice from "./shared/Notice";
+import useResource from "./shared/useResource";
+import useStopLines from "./shared/useStopLines";
+import { useEffect, useMemo, useState } from "react";
+import { NotFoundError, getLine } from "./api";
 import Layout from "./Layout";
 import LineBadge from "./LineBadge";
 import { typeLabel } from "./lineStyle";
 import RouteDiagram from "./RouteDiagram";
-import { orderedStops, pickRoute, routeStopIds, transferLines } from "./lineRoutes";
+import { orderedStops, pickRoute, routeStopIds } from "./lineRoutes";
 
 function initialRouteId() {
   return new URLSearchParams(window.location.search).get("smer");
 }
 
 export default function LineDetailPage({ id }) {
-  const [line, setLine] = useState(null);
-  const [error, setError] = useState(null);
+  const { data: line, error } = useResource(getLine, id);
+  const stopIds = useMemo(() => routeStopIds(line?.routes), [line]);
+  const transfers = useStopLines(stopIds, line?.id);
   // Which direction is shown: ?smer=<route id> in the URL, else the first route.
   const [routeId, setRouteId] = useState(initialRouteId);
 
@@ -22,33 +27,6 @@ export default function LineDetailPage({ id }) {
     url.searchParams.set("smer", id);
     window.history.replaceState(null, "", url);
   }
-  // Stop id -> other lines serving it, from GET /v1/stops/{id}/lines. Empty until loaded;
-  // if it fails the diagram is shown without transfers.
-  const [transfers, setTransfers] = useState({});
-
-  useEffect(() => {
-    getLine(id).then(setLine).catch(setError);
-  }, [id]);
-
-  useEffect(() => {
-    if (!line) return undefined;
-    let cancelled = false;
-    const stopIds = routeStopIds(line.routes);
-    Promise.all(stopIds.map((stopId) => getStopLines(stopId).catch(() => [])))
-      .then((results) => {
-        if (cancelled) return;
-        const byStop = {};
-        stopIds.forEach((stopId, i) => {
-          const others = transferLines(results[i], line.id);
-          if (others.length) byStop[stopId] = others;
-        });
-        setTransfers(byStop);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [line]);
-
   useEffect(() => {
     if (line) document.title = `Linka ${line.number} – Think different Academy`;
   }, [line]);
@@ -58,14 +36,16 @@ export default function LineDetailPage({ id }) {
 
   return (
     <Layout>
-      <a className="back-link" href="/linky">← Všechny linky</a>
+      <a className="back-link" href="/linky">
+        ← Všechny linky
+      </a>
       {error ? (
-        <p className="notice notice--error" role="alert">
+        <Notice error>
           {error.message}
           {error instanceof NotFoundError && " Vyberte prosím linku ze seznamu."}
-        </p>
+        </Notice>
       ) : !line ? (
-        <p className="notice">Načítám linku…</p>
+        <Notice>Načítám linku…</Notice>
       ) : (
         <article className="line-detail" style={{ "--line-color": line.color }}>
           <header className="line-detail__header">
@@ -77,7 +57,7 @@ export default function LineDetailPage({ id }) {
           </header>
 
           {!route ? (
-            <p className="notice">Tato linka zatím nemá žádnou trasu.</p>
+            <Notice>Tato linka zatím nemá žádnou trasu.</Notice>
           ) : (
             <>
               {line.routes.length > 1 ? (
@@ -101,7 +81,7 @@ export default function LineDetailPage({ id }) {
               )}
               <h2 className="sr-only">Zastávky ve směru {route.direction}</h2>
               {stops.length === 0 ? (
-                <p className="notice">Tento směr zatím nemá žádné zastávky.</p>
+                <Notice>Tento směr zatím nemá žádné zastávky.</Notice>
               ) : (
                 <RouteDiagram key={route.id} line={line} stops={stops} transfers={transfers} />
               )}

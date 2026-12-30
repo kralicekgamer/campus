@@ -1,6 +1,7 @@
 from django.db import models
 from django.db.models.lookups import In
 
+
 class Product(models.Model):
     id = models.BigAutoField(primary_key=True)
     name = models.CharField(max_length=100)
@@ -148,12 +149,17 @@ class StopTime(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["trip", "route_stop"], name="unique_trip_stop"),
-            models.CheckConstraint(condition=models.Q(arrival_time__lte=models.F("departure_time"),
-                                                      departure_time__lt=2880), name="valid_stop_times"),
+            models.CheckConstraint(
+                condition=models.Q(
+                    arrival_time__lte=models.F("departure_time"), departure_time__lt=2880
+                ),
+                name="valid_stop_times",
+            ),
         ]
 
     def clean(self):
         from django.core.exceptions import ValidationError
+
         try:
             trip = self.trip
             stop = self.route_stop

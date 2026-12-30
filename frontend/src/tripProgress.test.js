@@ -38,7 +38,7 @@ test("Neplatný čas nesmí vybrat jiný výskyt stejné zastávky", () => {
 });
 
 test("Spoj nestojí na konečné celý den po dojetí", () => {
-  assert.deepEqual(estimate(stops, 12.5), {index: 2, fraction: 0});
+  assert.deepEqual(estimate(stops, 12.5), { index: 2, fraction: 0 });
   assert.equal(estimate(stops, 600), null);
   assert.equal(estimate(stops, 1429.99), null);
 });

@@ -14,14 +14,17 @@ class TeamApiTests(TestCase):
         response = APIClient().get("/api/team")
 
         self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.json(), {
-            "name": "Kernel Panic",
-            "members": [
-                {"name": "Matěj Adamec"},
-                {"name": "Ondřej Haluška"},
-                {"name": "Roman Vítek"},
-            ],
-        })
+        self.assertEqual(
+            response.json(),
+            {
+                "name": "Kernel Panic",
+                "members": [
+                    {"name": "Matěj Adamec"},
+                    {"name": "Ondřej Haluška"},
+                    {"name": "Roman Vítek"},
+                ],
+            },
+        )
 
     def test_health_endpoint_returns_ok(self):
         response = APIClient().get("/api/v1/health")
@@ -94,27 +97,50 @@ class StopApiTests(TestCase):
         )
         self.assertEqual(created.status_code, 201)
         stop_id = created.json()["id"]
-        self.assertEqual(created.json(), {"id": stop_id, **STOP_PAYLOAD, "x": None, "y": None, "has_wifi": False, "is_on_request": False})
+        self.assertEqual(
+            created.json(),
+            {
+                "id": stop_id,
+                **STOP_PAYLOAD,
+                "x": None,
+                "y": None,
+                "has_wifi": False,
+                "is_on_request": False,
+            },
+        )
 
         self.assertEqual(self.client.get(f"/api/v1/stops/{stop_id}").json()["name"], "Cejl")
         self.assertIn(stop_id, [s["id"] for s in self.client.get("/api/v1/stops").json()])
 
         replaced = self.client.put(
             f"/api/v1/stops/{stop_id}",
-            {"name": "Nový Cejl", "wheelchair_accessible": False, "has_shelter": False, "has_ticket_machine": True},
+            {
+                "name": "Nový Cejl",
+                "wheelchair_accessible": False,
+                "has_shelter": False,
+                "has_ticket_machine": True,
+            },
             format="json",
             **self.admin_headers,
         )
         self.assertEqual(replaced.status_code, 200)
-        self.assertEqual(replaced.json(), {
-            "id": stop_id, "name": "Nový Cejl", "image_url": None,
-            "wheelchair_accessible": False, "has_shelter": False, "has_ticket_machine": True,
-            "x": None, "y": None, "has_wifi": False, "is_on_request": False,
-        })
-
-        deleted = self.client.delete(
-            f"/api/v1/stops/{stop_id}", **self.admin_headers
+        self.assertEqual(
+            replaced.json(),
+            {
+                "id": stop_id,
+                "name": "Nový Cejl",
+                "image_url": None,
+                "wheelchair_accessible": False,
+                "has_shelter": False,
+                "has_ticket_machine": True,
+                "x": None,
+                "y": None,
+                "has_wifi": False,
+                "is_on_request": False,
+            },
         )
+
+        deleted = self.client.delete(f"/api/v1/stops/{stop_id}", **self.admin_headers)
         self.assertEqual(deleted.status_code, 204)
         self.assertEqual(deleted.content, b"")
         self.assertEqual(self.client.get(f"/api/v1/stops/{stop_id}").status_code, 404)
@@ -210,11 +236,7 @@ class StopApiTests(TestCase):
             for method in ("post", "put", "delete"):
                 with self.subTest(headers=headers, method=method):
                     request = getattr(self.client, method)
-                    url = (
-                        f"/api/v1/stops/{stop.pk}"
-                        if method != "post"
-                        else "/api/v1/stops"
-                    )
+                    url = f"/api/v1/stops/{stop.pk}" if method != "post" else "/api/v1/stops"
                     response = (
                         request(
                             url,
@@ -253,7 +275,9 @@ class SeedStopsTests(TestCase):
         self.assertFalse(stop.is_on_request)
         self.assertEqual(APIClient().get("/api/v1/stops/2").json()["x"], 39.37)
         self.assertEqual(
-            list(Stop.objects.filter(is_on_request=True).order_by("id").values_list("id", flat=True)),
+            list(
+                Stop.objects.filter(is_on_request=True).order_by("id").values_list("id", flat=True)
+            ),
             [5, 10, 12, 13],
         )
 
@@ -268,13 +292,52 @@ class SeedStopsTests(TestCase):
 
 # Expected default routes including the West Gate extension.
 DEFAULT_LINES = {
-    "A": ("Green Line", ["West Gate", "Turing Terminal", "Ada Exchange", "Pixel Park", "Byte Square", "Stack Garden"]),
-    "B": ("Yellow Line", ["Hopper Hall", "Ada Exchange", "Compiler Court", "Kernel Hub",
-                          "Syntax Square", "Lambda Lane", "Campus Gate"]),
-    "C": ("Red Line", ["Edison East", "Notebook Quay", "Kernel Hub", "Library Loop",
-                       "Byte Square", "Quantum Commons"]),
-    "D": ("Purple Line", ["Nova Gate", "Cloud Labs", "Neon Plaza", "Kernel Hub",
-                          "Buffer Square", "Cache Park", "West Gate"]),
+    "A": (
+        "Green Line",
+        [
+            "West Gate",
+            "Turing Terminal",
+            "Ada Exchange",
+            "Pixel Park",
+            "Byte Square",
+            "Stack Garden",
+        ],
+    ),
+    "B": (
+        "Yellow Line",
+        [
+            "Hopper Hall",
+            "Ada Exchange",
+            "Compiler Court",
+            "Kernel Hub",
+            "Syntax Square",
+            "Lambda Lane",
+            "Campus Gate",
+        ],
+    ),
+    "C": (
+        "Red Line",
+        [
+            "Edison East",
+            "Notebook Quay",
+            "Kernel Hub",
+            "Library Loop",
+            "Byte Square",
+            "Quantum Commons",
+        ],
+    ),
+    "D": (
+        "Purple Line",
+        [
+            "Nova Gate",
+            "Cloud Labs",
+            "Neon Plaza",
+            "Kernel Hub",
+            "Buffer Square",
+            "Cache Park",
+            "West Gate",
+        ],
+    ),
 }
 
 
@@ -288,7 +351,9 @@ class LineSeedTests(TestCase):
         return [rs.stop.name for rs in route.route_stops.order_by("position")]
 
     def test_every_line_has_both_directions_with_stops_in_map_order(self):
-        self.assertEqual(sorted(Line.objects.values_list("number", flat=True)), ["A", "B", "C", "D"])
+        self.assertEqual(
+            sorted(Line.objects.values_list("number", flat=True)), ["A", "B", "C", "D"]
+        )
         for number, (name, stops) in DEFAULT_LINES.items():
             line = Line.objects.get(number=number)
             self.assertEqual(line.name, name)
@@ -299,7 +364,9 @@ class LineSeedTests(TestCase):
 
     def test_positions_start_at_one_and_are_consecutive(self):
         for route in Route.objects.all():
-            positions = list(route.route_stops.order_by("position").values_list("position", flat=True))
+            positions = list(
+                route.route_stops.order_by("position").values_list("position", flat=True)
+            )
             self.assertEqual(positions, list(range(1, len(positions) + 1)))
 
     def test_seeding_twice_does_not_duplicate(self):
@@ -336,10 +403,13 @@ class LineApiTests(TestCase):
         self.assertEqual(body["name"], "Green Line")
         outbound = Route.objects.get(line=line, direction="outbound")
         inbound = Route.objects.get(line=line, direction="inbound")
-        self.assertEqual([(r["id"], r["direction"]) for r in body["routes"]], [
-            (outbound.id, "Stack Garden"),
-            (inbound.id, "West Gate"),
-        ])
+        self.assertEqual(
+            [(r["id"], r["direction"]) for r in body["routes"]],
+            [
+                (outbound.id, "Stack Garden"),
+                (inbound.id, "West Gate"),
+            ],
+        )
         for route in body["routes"]:
             self.assertEqual(set(route), {"id", "direction", "stops"})
 
@@ -351,7 +421,9 @@ class LineApiTests(TestCase):
         self.assertEqual([s["name"] for s in routes[0]["stops"]], expected)
         self.assertEqual([s["name"] for s in routes[1]["stops"]], expected[::-1])
         for route in routes:
-            self.assertEqual([s["position"] for s in route["stops"]], list(range(1, len(expected) + 1)))
+            self.assertEqual(
+                [s["position"] for s in route["stops"]], list(range(1, len(expected) + 1))
+            )
             for s in route["stops"]:
                 self.assertEqual(Stop.objects.get(pk=s["id"]).name, s["name"])
 
@@ -367,7 +439,9 @@ class LineApiTests(TestCase):
     def test_stop_lines_for_every_stop_matches_the_map(self):
         for stop in Stop.objects.all():
             expected = sorted(n for n, (_, stops) in DEFAULT_LINES.items() if stop.name in stops)
-            numbers = [l["number"] for l in self.client.get(f"/api/v1/stops/{stop.id}/lines").json()]
+            numbers = [
+                line["number"] for line in self.client.get(f"/api/v1/stops/{stop.id}/lines").json()
+            ]
             self.assertEqual(numbers, expected, stop.name)
 
     def test_stop_lines_for_unknown_or_invalid_stop(self):
@@ -397,7 +471,8 @@ class RouteDatabaseConstraintTests(TestCase):
     def insert_route(self, line_id, direction):
         with transaction.atomic(), connection.cursor() as cursor:
             cursor.execute(
-                "INSERT INTO products_route (line_id, direction) VALUES (%s, %s)", [line_id, direction]
+                "INSERT INTO products_route (line_id, direction) VALUES (%s, %s)",
+                [line_id, direction],
             )
             # SQLite checks foreign keys only at commit; force the check inside this block.
             connection.check_constraints(table_names=["products_route"])
@@ -450,14 +525,17 @@ class LineWriteApiTests(TestCase):
         updated = self.client.put(f"/api/v1/lines/{line_id}", changed, format="json", **self.admin)
         self.assertEqual(updated.status_code, 200)
         self.assertEqual(updated.json(), {"id": line_id, **changed})
-        self.assertEqual(self.client.get(f"/api/v1/lines/{line_id}").json()["name"], "Night Express")
+        self.assertEqual(
+            self.client.get(f"/api/v1/lines/{line_id}").json()["name"], "Night Express"
+        )
 
         deleted = self.client.delete(f"/api/v1/lines/{line_id}", **self.admin)
         self.assertEqual(deleted.status_code, 204)
         self.assertEqual(deleted.content, b"")
         self.assertEqual(self.client.get(f"/api/v1/lines/{line_id}").status_code, 404)
         self.assertEqual(
-            self.client.delete(f"/api/v1/lines/{line_id}", **self.admin).json(), {"error": "Line not found"}
+            self.client.delete(f"/api/v1/lines/{line_id}", **self.admin).json(),
+            {"error": "Line not found"},
         )
 
     def test_ids_are_generated_by_the_server(self):
@@ -471,11 +549,17 @@ class LineWriteApiTests(TestCase):
 
     def test_writes_without_valid_admin_key_are_unauthorized(self):
         line = Line.objects.create(number="9", name="Keep", type="bus", color="#000000")
-        for headers in [{}, {"HTTP_AUTHORIZATION": "Bearer wrong"}, {"HTTP_AUTHORIZATION": ADMIN_API_KEY}]:
+        for headers in [
+            {},
+            {"HTTP_AUTHORIZATION": "Bearer wrong"},
+            {"HTTP_AUTHORIZATION": ADMIN_API_KEY},
+        ]:
             with self.subTest(headers=headers):
                 requests = [
                     self.client.post("/api/v1/lines", LINE_PAYLOAD, format="json", **headers),
-                    self.client.put(f"/api/v1/lines/{line.id}", LINE_PAYLOAD, format="json", **headers),
+                    self.client.put(
+                        f"/api/v1/lines/{line.id}", LINE_PAYLOAD, format="json", **headers
+                    ),
                     self.client.delete(f"/api/v1/lines/{line.id}", **headers),
                     self.client.put("/api/v1/lines/999999", LINE_PAYLOAD, format="json", **headers),
                 ]
@@ -504,7 +588,9 @@ class LineWriteApiTests(TestCase):
                 self.assertEqual(response.status_code, 400)
                 self.assertEqual(set(response.json()), {"error"})
         self.assertEqual(Line.objects.count(), 0)
-        bad_json = self.client.post("/api/v1/lines", "{", content_type="application/json", **self.admin)
+        bad_json = self.client.post(
+            "/api/v1/lines", "{", content_type="application/json", **self.admin
+        )
         self.assertEqual(bad_json.status_code, 400)
         self.assertIn("error", bad_json.json())
 
@@ -516,7 +602,9 @@ class LineWriteApiTests(TestCase):
 
     def test_update_and_delete_unknown_line_return_404(self):
         self.assertEqual(
-            self.client.put("/api/v1/lines/999999", LINE_PAYLOAD, format="json", **self.admin).json(),
+            self.client.put(
+                "/api/v1/lines/999999", LINE_PAYLOAD, format="json", **self.admin
+            ).json(),
             {"error": "Line not found"},
         )
         response = self.client.delete("/api/v1/lines/999999", **self.admin)
@@ -524,13 +612,17 @@ class LineWriteApiTests(TestCase):
 
     def test_put_requires_all_fields(self):
         line = self.create().json()
-        response = self.client.put(f"/api/v1/lines/{line['id']}", {"name": "Only name"}, format="json", **self.admin)
+        response = self.client.put(
+            f"/api/v1/lines/{line['id']}", {"name": "Only name"}, format="json", **self.admin
+        )
         self.assertEqual(response.status_code, 400)
 
     def test_deleting_a_seeded_line_removes_its_routes(self):
         call_command("seed_stops", stdout=StringIO())
         call_command("seed_lines", stdout=StringIO())
         line = Line.objects.get(number="A")
-        self.assertEqual(self.client.delete(f"/api/v1/lines/{line.id}", **self.admin).status_code, 204)
+        self.assertEqual(
+            self.client.delete(f"/api/v1/lines/{line.id}", **self.admin).status_code, 204
+        )
         self.assertFalse(Route.objects.filter(line_id=line.id).exists())
         self.assertFalse(RouteStop.objects.filter(route__line_id=line.id).exists())

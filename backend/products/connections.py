@@ -1,4 +1,5 @@
 """Daily timetable profiles, built backwards from the destination."""
+
 import re
 from bisect import bisect_left
 from collections import defaultdict
@@ -20,7 +21,7 @@ PAGE = 5
 @dataclass(frozen=True)
 class Journey:
     departure: int  # normalized to the first calendar day
-    arrival: int    # may extend into subsequent days
+    arrival: int  # may extend into subsequent days
     trip: Trip
     start: int
     end: int
@@ -69,8 +70,16 @@ def daily_profile(origin, destination):
                     candidates[source].append(ride)
                 else:
                     tail, offset = next_journey(profiles[target], ride.arrival + TRANSFER)
-                    candidates[source].append(Journey(ride.departure, offset + tail.arrival,
-                                                      ride.trip, ride.start, ride.end, tail))
+                    candidates[source].append(
+                        Journey(
+                            ride.departure,
+                            offset + tail.arrival,
+                            ride.trip,
+                            ride.start,
+                            ride.end,
+                            tail,
+                        )
+                    )
         affected = set()
         for source, options in candidates.items():
             previous = profiles[source]
@@ -100,22 +109,42 @@ def serialize(journey, day, base):
     last_arrival = departure
     while journey:
         trip = journey.trip
-        rows = trip.schedule[journey.start:journey.end + 1]
+        rows = trip.schedule[journey.start : journey.end + 1]
         ready = last_arrival + (TRANSFER if legs else 0)
         start = ready + (journey.departure - ready) % DAY
         offset = start - rows[0].departure_time
         line = trip.route.line
-        legs.append(dict(
-            trip_id=trip.pk, direction=trip.route.direction,
-            destination=dict(id=trip.schedule[-1].route_stop.stop_id, name=trip.schedule[-1].route_stop.stop.name),
-            service_date=(base + timedelta(days=offset // DAY)).isoformat(), wait=start - last_arrival,
-            line=dict(id=line.pk, number=line.number, color=line.color),
-            stops=[dict(id=r.route_stop.stop_id, name=r.route_stop.stop.name, stop_order=r.route_stop.position,
-                        **clock("arrival", offset + r.arrival_time), **clock("departure", offset + r.departure_time))
-                   for r in rows]))
+        legs.append(
+            dict(
+                trip_id=trip.pk,
+                direction=trip.route.direction,
+                destination=dict(
+                    id=trip.schedule[-1].route_stop.stop_id,
+                    name=trip.schedule[-1].route_stop.stop.name,
+                ),
+                service_date=(base + timedelta(days=offset // DAY)).isoformat(),
+                wait=start - last_arrival,
+                line=dict(id=line.pk, number=line.number, color=line.color),
+                stops=[
+                    dict(
+                        id=r.route_stop.stop_id,
+                        name=r.route_stop.stop.name,
+                        stop_order=r.route_stop.position,
+                        **clock("arrival", offset + r.arrival_time),
+                        **clock("departure", offset + r.departure_time),
+                    )
+                    for r in rows
+                ],
+            )
+        )
         last_arrival = offset + rows[-1].arrival_time
         journey = journey.onward
-    return dict(legs=legs, duration=arrival - departure, **clock("departure", departure), **clock("arrival", arrival))
+    return dict(
+        legs=legs,
+        duration=arrival - departure,
+        **clock("departure", departure),
+        **clock("arrival", arrival),
+    )
 
 
 @require_GET
@@ -126,9 +155,14 @@ def connections(request):
         base = date.fromisoformat(params["date"])
         when = time.fromisoformat(params["time"])
         cursor = int(params.get("cursor", 0))
-        if (not 0 < min(origin, target) or max(origin, target) >= 2**63 or origin == target
-                or base.isoformat() != params["date"] or not re.fullmatch(r"[0-9]{2}:[0-9]{2}", params["time"])
-                or abs(cursor) > 100000):
+        if (
+            not 0 < min(origin, target)
+            or max(origin, target) >= 2**63
+            or origin == target
+            or base.isoformat() != params["date"]
+            or not re.fullmatch(r"[0-9]{2}:[0-9]{2}", params["time"])
+            or abs(cursor) > 100000
+        ):
             raise ValueError
     except (ValueError, KeyError):
         return JsonResponse({"error": "Zkontrolujte zastávky, datum a čas odjezdu."}, status=400)

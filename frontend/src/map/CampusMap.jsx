@@ -1,3 +1,4 @@
+import Notice from "../shared/Notice";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { getNetwork } from "../api";
 import { liveNetwork } from "./liveNetwork";
@@ -30,14 +31,18 @@ const LAYERS = [
  */
 export default function CampusMap({ mapData = defaultMap, stopsOverride }) {
   const map = mapData;
-  const previewRoutes = useMemo(() => stopsOverride ? buildLineRoutes(map) : [], [map, stopsOverride]);
-  const treesPath = map.trees.map(([x, y, r]) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`).join("");
+  const previewRoutes = useMemo(() => (stopsOverride ? buildLineRoutes(map) : []), [map, stopsOverride]);
+  const treesPath = map.trees
+    .map(([x, y, r]) => `M${x - r} ${y}a${r} ${r} 0 1 0 ${2 * r} 0a${r} ${r} 0 1 0 ${-2 * r} 0`)
+    .join("");
   const { size } = map;
   const [visible, setVisible] = useState(() => Object.fromEntries(LAYERS.map((l) => [l.id, !l.mock])));
   const toggle = (id) => setVisible((v) => ({ ...v, [id]: !v[id] }));
-  const [stops, setStops] = useState(() => stopsOverride
-    ? { status: "ready", data: stopsOverride, error: "" }
-    : { status: "loading", data: [], error: "" });
+  const [stops, setStops] = useState(() =>
+    stopsOverride
+      ? { status: "ready", data: stopsOverride, error: "" }
+      : { status: "loading", data: [], error: "" },
+  );
   const [selectedStop, setSelectedStop] = useState(null);
   const popupRef = useRef(null);
   const dotRef = useRef(null);
@@ -96,7 +101,9 @@ export default function CampusMap({ mapData = defaultMap, stopsOverride }) {
       .catch((e) => {
         if (!cancelled) setStops({ status: "error", data: [], error: e.message });
       });
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+    };
   }, [map, stopsOverride]);
 
   useEffect(() => {
@@ -152,23 +159,29 @@ export default function CampusMap({ mapData = defaultMap, stopsOverride }) {
         <path className="map-tree" d={treesPath} />
         {/* Vrstva zůstává v DOM, jen se skryje (rychlé zapnutí zpět). */}
         {LAYERS.map((l) => (
-          <g key={l.id} className={`map-layer map-layer--${l.id}`} display={visible[l.id] ? undefined : "none"}>
+          <g
+            key={l.id}
+            className={`map-layer map-layer--${l.id}`}
+            display={visible[l.id] ? undefined : "none"}
+          >
             {content[l.id]}
           </g>
         ))}
       </MapCanvas>
       {stopsMessage && visible.stops && (
-        <p className={`map-status${stops.status === "error" ? " map-status--error" : ""}`} role="status">
+        <Notice className="map-status" error={stops.status === "error"}>
           {stopsMessage}
-        </p>
+        </Notice>
       )}
       {selectedStop && visible.stops && (
         <StopPopup
           key={selectedStop.id}
           stop={selectedStop}
-          lines={stopsOverride
-            ? map.lines.filter((line) => selectedStop.lines?.includes(line.number))
-            : selectedStop.lines}
+          lines={
+            stopsOverride
+              ? map.lines.filter((line) => selectedStop.lines?.includes(line.number))
+              : selectedStop.lines
+          }
           preview={Boolean(stopsOverride)}
           popupRef={popupRef}
           onClose={closePopup}

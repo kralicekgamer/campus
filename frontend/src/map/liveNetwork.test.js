@@ -6,8 +6,23 @@ import { buildSchema } from "../networkSchema.js";
 const stops = [1, 2, 3].map((id) => ({ id, name: String(id), x: id, y: 1 }));
 const map = {
   stops,
-  roads: [{ points: [[0, 1], [4, 1]] }],
-  lines: [{ stops: [1, 2], points: [[1, 1], [2, 1]] }],
+  roads: [
+    {
+      points: [
+        [0, 1],
+        [4, 1],
+      ],
+    },
+  ],
+  lines: [
+    {
+      stops: [1, 2],
+      points: [
+        [1, 1],
+        [2, 1],
+      ],
+    },
+  ],
 };
 const route = (id, ids) => ({ id, stops: ids.map((n, i) => ({ ...stops[n - 1], position: i + 1 })) });
 const badge = { id: 8, number: "D", name: "Purple Line", color: "#9955FF" };

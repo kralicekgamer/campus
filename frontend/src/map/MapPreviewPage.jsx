@@ -1,3 +1,4 @@
+import "./preview.css";
 import { useState } from "react";
 import { SiteHeader } from "../Layout";
 import CampusMap from "./CampusMap";
@@ -33,12 +34,14 @@ export default function MapPreviewPage() {
           seeds.push(seed);
         }
       }
-      const candidates = await Promise.all(seeds.map(async (seed) => {
-        const response = await fetch(`/__map-preview/generate?seed=${seed}`);
-        const result = await response.json();
-        if (!response.ok) throw new Error(result.error || `Seed ${seed} se nepodařilo vygenerovat.`);
-        return result;
-      }));
+      const candidates = await Promise.all(
+        seeds.map(async (seed) => {
+          const response = await fetch(`/__map-preview/generate?seed=${seed}`);
+          const result = await response.json();
+          if (!response.ok) throw new Error(result.error || `Seed ${seed} se nepodařilo vygenerovat.`);
+          return result;
+        }),
+      );
       setGeneratedMaps(candidates);
       setSelectedSeed(candidates[0].seed);
     } catch (generationError) {
@@ -55,7 +58,9 @@ export default function MapPreviewPage() {
         <div className="map-preview__heading">
           <div>
             <h1>Vyber si podobu mapy</h1>
-            <p>{map.roads.length} ulic · {map.buildings.length} budov · seed {map.seed}</p>
+            <p>
+              {map.roads.length} ulic · {map.buildings.length} budov · seed {map.seed}
+            </p>
           </div>
           <div className="map-preview__choices" role="group" aria-label="Vyberte seed mapy">
             {maps.map((candidate, index) => (
@@ -65,7 +70,9 @@ export default function MapPreviewPage() {
                 aria-pressed={selectedSeed === candidate.seed}
                 onClick={() => setSelectedSeed(candidate.seed)}
               >
-                {index < PREVIEW_SEEDS.length ? `Seed ${candidate.seed}` : `Nový ${index - PREVIEW_SEEDS.length + 1}`}
+                {index < PREVIEW_SEEDS.length
+                  ? `Seed ${candidate.seed}`
+                  : `Nový ${index - PREVIEW_SEEDS.length + 1}`}
               </button>
             ))}
           </div>
@@ -78,8 +85,16 @@ export default function MapPreviewPage() {
           <button type="button" onClick={generateCandidates} disabled={generating}>
             {generating ? "Generuji mapy…" : "Vygenerovat 3 seedy"}
           </button>
-          {chosenSeed !== null && <p className="map-preview__chosen" role="status">Vybraný seed: {chosenSeed}</p>}
-          {error && <p className="map-preview__error" role="alert">{error}</p>}
+          {chosenSeed !== null && (
+            <p className="map-preview__chosen" role="status">
+              Vybraný seed: {chosenSeed}
+            </p>
+          )}
+          {error && (
+            <p className="map-preview__error" role="alert">
+              {error}
+            </p>
+          )}
         </div>
         <div className="map-preview__canvas">
           <CampusMap mapData={map} stopsOverride={map.stops} />

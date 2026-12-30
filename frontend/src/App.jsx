@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { getTeam } from "./api";
 import Layout from "./Layout";
+import "./home.css";
 
 export default function App() {
   const [team, setTeam] = useState(null);
@@ -26,11 +27,7 @@ export default function App() {
         }
 
         if (!response.ok) {
-          setStatus(
-            data.status === "loading"
-              ? "Databáze se načítá…"
-              : "Server není dostupný",
-          );
+          setStatus(data.status === "loading" ? "Databáze se načítá…" : "Server není dostupný");
           return;
         }
 
@@ -67,23 +64,25 @@ export default function App() {
   }, []);
 
   return (
-    <Layout>
-    <div className="landing-page">
-      <h1>Think different Academy</h1>
-      <p>Status: {status}</p>
-      <footer className="team-signature">
-        {team ? (
-          <>
-            <strong>{team.name}</strong>
-            <span>Členové: {team.members.map((member) => member.name).join(", ")}</span>
-          </>
-        ) : teamError ? (
-          <span role="alert">{teamError}</span>
-        ) : (
-          <span>Načítání týmu…</span>
-        )}
-      </footer>
+    <div className="home">
+      <Layout>
+        <div className="landing-page">
+          <h1>Think different Academy</h1>
+          <p>Status: {status}</p>
+          <footer className="team-signature">
+            {team ? (
+              <>
+                <strong>{team.name}</strong>
+                <span>Členové: {team.members.map((member) => member.name).join(", ")}</span>
+              </>
+            ) : teamError ? (
+              <span role="alert">{teamError}</span>
+            ) : (
+              <span>Načítání týmu…</span>
+            )}
+          </footer>
+        </div>
+      </Layout>
     </div>
-    </Layout>
   );
 }

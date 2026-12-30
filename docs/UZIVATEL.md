@@ -11,7 +11,7 @@
 | `/linky/{id}` | Zastávky v jednotlivých směrech s odkazy na detaily. Odkazy na návazné linky jsou na telefonu vedle názvů zastávek a ve vodorovném schématu na odbočkách. |
 | `/mapa` | Mapa ulic, budov a dopravní sítě s ovládáním vrstev. |
 
-Na telefonu najdeš odkazy **Spojení**, **Zastávky**, **Linky** a **Mapa** pod tlačítkem **Menu** v záhlaví.
+Na telefonu najdeš odkazy **Spojení**, **Zastávky**, **Linky** a **Mapa** pod tlačítkem **Menu** v záhlaví. Aktuální sekci poznáš podle zeleného podtržení. Klávesou Escape nabídku zavřeš a vrátíš se na tlačítko **Menu**.
 
 V **Spojeních** vyber zastávky **Odkud** a **Kam**. Stačí zadat část názvu bez diakritiky a vybrat ze seznamu. Šipka mezi poli zastávky prohodí. Hledání začíná aktuální minutou v Praze. Datum vybereš v kalendáři nebo tlačítky **Dnes** a **Zítra**. Čas zadej ve 24hodinovém formátu, případně ho uprav tlačítky po hodině, minutě nebo 15 minutách a zvol **Potvrdit čas**. Tlačítko **Teď** obnoví aktuální datum i čas v Praze.
 

@@ -122,7 +122,11 @@ export default function SiteIntro({ speed = 1, freezeAt = null, onReady, onDone 
     let view = { width: 1, height: 1 };
 
     const rideRatio = () =>
-      Math.min(window.devicePixelRatio || 1, MAX_DPR, Math.sqrt(MAX_CANVAS_PIXELS / (view.width * view.height)));
+      Math.min(
+        window.devicePixelRatio || 1,
+        MAX_DPR,
+        Math.sqrt(MAX_CANVAS_PIXELS / (view.width * view.height)),
+      );
     // Zbývá už jen logo: plátno může mít plné rozlišení displeje.
     const logoOnly = () => p.lockup >= 1 && p.tail >= p.s && p.rayGlow <= 0 && p.glow <= 0 && p.ring <= 0;
     function sizeCanvas(ratio) {
@@ -222,7 +226,10 @@ export default function SiteIntro({ speed = 1, freezeAt = null, onReady, onDone 
         // Ostřejší výřez stačí, dokud pokrývá celou obrazovku.
         const { full, detail } = sprites.city[i];
         const left = -cam.x / cam.k - shift;
-        const covers = detail && left > detail.box[0] + 0.5 && left + view.width / cam.k < detail.box[0] + detail.box[2] - 0.5;
+        const covers =
+          detail &&
+          left > detail.box[0] + 0.5 &&
+          left + view.width / cam.k < detail.box[0] + detail.box[2] - 0.5;
         drawSprite(ctx, covers ? detail : full, cam.k * pixelRatio);
       });
       if (opacity >= 1) return;
@@ -329,7 +336,10 @@ export default function SiteIntro({ speed = 1, freezeAt = null, onReady, onDone 
       // Dlouhé rovinky mimo obrazovku se ořežou, jinak je GPU zpracovává zbytečně.
       const left = distanceAtX(-cam.x / cam.k) - 10;
       const right = LOOP_END + (view.width - cam.x) / cam.k - 41 + 10;
-      const route = routeSlice(Math.max(p.tail, Math.min(left, LOOP_START - 20)), Math.min(p.s, Math.max(right, LOOP_END + 20)));
+      const route = routeSlice(
+        Math.max(p.tail, Math.min(left, LOOP_START - 20)),
+        Math.min(p.s, Math.max(right, LOOP_END + 20)),
+      );
       if (route.length) {
         ctx.beginPath();
         route.forEach(({ x, y }) => ctx.lineTo(x, y));
@@ -381,7 +391,17 @@ export default function SiteIntro({ speed = 1, freezeAt = null, onReady, onDone 
       mask.setTransform(1, 0, 0, 1, 0, 0);
       mask.globalCompositeOperation = "copy";
       mask.setTransform(imageK, 0, 0, imageK, 0, 0);
-      mask.drawImage(image, NAME_X * imageK, 0, width * imageK, image.height, (p.name - 1) * 16, 0, width, LOGO.height);
+      mask.drawImage(
+        image,
+        NAME_X * imageK,
+        0,
+        width * imageK,
+        image.height,
+        (p.name - 1) * 16,
+        0,
+        width,
+        LOGO.height,
+      );
       mask.globalCompositeOperation = "destination-in";
       const edge = p.name * NAME_MASK;
       const fade = mask.createLinearGradient(edge - NAME_MASK * 0.16, 0, edge, 0);
@@ -397,7 +417,11 @@ export default function SiteIntro({ speed = 1, freezeAt = null, onReady, onDone 
       if (!docking) return;
       // Spodní hrana se při zvedání prohne jako látka a na konci se narovná.
       const bend = Math.sin(Math.PI * clamp01(p.sheet));
-      setStyle(el.curtain, "transform", `translate3d(0, ${-(view.height - headerBox.bottom) * p.sheet}px, 0)`);
+      setStyle(
+        el.curtain,
+        "transform",
+        `translate3d(0, ${-(view.height - headerBox.bottom) * p.sheet}px, 0)`,
+      );
       const [edge, fill] = el.caps;
       setStyle(edge, "transform", `translate3d(0, 5px, 0) scaleY(${bend})`);
       setStyle(fill, "transform", `scaleY(${bend})`);
@@ -445,7 +469,13 @@ export default function SiteIntro({ speed = 1, freezeAt = null, onReady, onDone 
       const ratio = rideRatio();
       const fullRatio = window.devicePixelRatio || 1;
       const headerK = headerBox.logo?.width ? [(headerBox.logo.width / LOGO.width) * fullRatio] : [];
-      const logo = await bakeLogo("/brand/logo-white.svg", LOGO.width, LOGO.height, Math.max(crestShot().k * ratio, logoShot().k * fullRatio), headerK);
+      const logo = await bakeLogo(
+        "/brand/logo-white.svg",
+        LOGO.width,
+        LOGO.height,
+        Math.max(crestShot().k * ratio, logoShot().k * fullRatio),
+        headerK,
+      );
       nameCanvas.width = Math.ceil((LOGO.width - NAME_X) * logo.levels[logo.levels.length - 1].k);
       nameCanvas.height = logo.levels[logo.levels.length - 1].image.height;
       if (reduced) return { logo, city: [], bus: [] };
@@ -458,7 +488,10 @@ export default function SiteIntro({ speed = 1, freezeAt = null, onReady, onDone 
             const full = await bakeSvg(svg, defs, k);
             // Široká vrstva narazí na největší velikost textury; blízký výřez se pak připraví zvlášť.
             const blurry = detail && full.levels[full.levels.length - 1].k < k * 0.8;
-            return { full, detail: blurry ? await bakeSvg(svg, defs, k, [detail[0], box[1], detail[1], box[3]]) : null };
+            return {
+              full,
+              detail: blurry ? await bakeSvg(svg, defs, k, [detail[0], box[1], detail[1], box[3]]) : null,
+            };
           }),
         ),
         bakeSvg(el.art.querySelector(".js-sign"), defs, k * 1.05),
@@ -473,7 +506,16 @@ export default function SiteIntro({ speed = 1, freezeAt = null, onReady, onDone 
       ]);
       return { logo, city, sign, bus, glow };
     }
-    const spriteList = (set) => (set ? [set.logo, set.glow, set.sign, ...set.city.flatMap(({ full, detail }) => [full, detail]), ...set.bus.map(({ sprite }) => sprite)].filter(Boolean) : []);
+    const spriteList = (set) =>
+      set
+        ? [
+            set.logo,
+            set.glow,
+            set.sign,
+            ...set.city.flatMap(({ full, detail }) => [full, detail]),
+            ...set.bus.map(({ sprite }) => sprite),
+          ].filter(Boolean)
+        : [];
 
     /* ---------- předání skutečné hlavičce ---------- */
     const inerted = [...root.parentElement.children].filter((node) => node !== root && !node.inert);
@@ -509,7 +551,9 @@ export default function SiteIntro({ speed = 1, freezeAt = null, onReady, onDone 
 
     function restoreSite() {
       gsap.killTweensOf([headerLogo, main, ...navLinks].filter(Boolean));
-      gsap.set([headerLogo, main, ...navLinks].filter(Boolean), { clearProps: "opacity,transform,translate,rotate,scale,willChange" });
+      gsap.set([headerLogo, main, ...navLinks].filter(Boolean), {
+        clearProps: "opacity,transform,translate,rotate,scale,willChange",
+      });
       if (overflowLocked) document.documentElement.style.overflow = "";
       inerted.forEach((node) => {
         node.inert = false;
@@ -539,14 +583,25 @@ export default function SiteIntro({ speed = 1, freezeAt = null, onReady, onDone 
       timeline.add(() => startDock(), at);
       timeline.to(p, { sheet: 1, duration, ease: "power2.inOut" }, at);
       if (withLogo) timeline.to(p, { dock: 1, duration, ease: "power2.inOut" }, at);
-      else if (headerLogo) timeline.to(headerLogo, { opacity: 1, duration: duration * 0.5 }, at + duration * 0.5);
-      if (main) timeline.to(main, { opacity: 1, y: 0, duration: duration * 0.72, ease: "power3.out" }, at + duration * 0.4);
+      else if (headerLogo)
+        timeline.to(headerLogo, { opacity: 1, duration: duration * 0.5 }, at + duration * 0.5);
+      if (main)
+        timeline.to(
+          main,
+          { opacity: 1, y: 0, duration: duration * 0.72, ease: "power3.out" },
+          at + duration * 0.4,
+        );
       if (navLinks.length) {
         // Na mobilu je menu pod logem, proto počká, až kolem něj logo proletí.
-        const below = headerLogo && navLinks[0].getBoundingClientRect().top >= headerLogo.getBoundingClientRect().bottom;
+        const below =
+          headerLogo && navLinks[0].getBoundingClientRect().top >= headerLogo.getBoundingClientRect().bottom;
         const wait = below && withLogo;
         const navAt = at + duration * (wait ? 0.78 : 0.42);
-        timeline.to(navLinks, { opacity: 1, y: 0, duration: duration * (wait ? 0.22 : 0.42), stagger: 0.05, ease: "power2.out" }, navAt);
+        timeline.to(
+          navLinks,
+          { opacity: 1, y: 0, duration: duration * (wait ? 0.22 : 0.42), stagger: 0.05, ease: "power2.out" },
+          navAt,
+        );
       }
     }
 
@@ -556,7 +611,16 @@ export default function SiteIntro({ speed = 1, freezeAt = null, onReady, onDone 
 
     if (reduced) {
       // Bez pohybu: hotové logo se krátce ukáže a celá plocha se prolne do webu.
-      Object.assign(p, { s: ROUTE_LENGTH, tail: ROUTE_LENGTH, zoom: 1, lockup: 1, reveal: 56, name: 1, rayGlow: 0, world: 0 });
+      Object.assign(p, {
+        s: ROUTE_LENGTH,
+        tail: ROUTE_LENGTH,
+        zoom: 1,
+        lockup: 1,
+        reveal: 56,
+        name: 1,
+        rayGlow: 0,
+        world: 0,
+      });
       tl.to(p, { world: 1, duration: 0.25, ease: "none" }, 0)
         .to(p, { world: 0, duration: 0.2, ease: "none" }, 0.85)
         .to(root, { opacity: 0, duration: 0.3, ease: "none" }, 1.05);
@@ -753,7 +817,13 @@ export default function SiteIntro({ speed = 1, freezeAt = null, onReady, onDone 
         <div className="site-intro__curtain">
           {/* prohnutá spodní hrana: zelená linka a přes ni plocha v barvách hlavičky */}
           {["edge", "fill"].map((part) => (
-            <svg key={part} className={`site-intro__cap site-intro__cap--${part}`} viewBox="0 0 100 50" preserveAspectRatio="none" aria-hidden="true">
+            <svg
+              key={part}
+              className={`site-intro__cap site-intro__cap--${part}`}
+              viewBox="0 0 100 50"
+              preserveAspectRatio="none"
+              aria-hidden="true"
+            >
               <path d="M0 0Q25 50 50 50H50.1V0Z" />
               <path d="M50 0V50Q75 50 100 0Z" />
             </svg>
@@ -785,7 +855,9 @@ export default function SiteIntro({ speed = 1, freezeAt = null, onReady, onDone 
           <IntroBus />
         </div>
       </div>
-      <button type="button" className="site-intro__skip">Přeskočit</button>
+      <button type="button" className="site-intro__skip">
+        Přeskočit
+      </button>
     </div>
   );
 }

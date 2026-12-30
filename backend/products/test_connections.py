@@ -8,8 +8,12 @@ class ConnectionTests(TestCase):
 
     def setUp(self):
         self.stops = {s: Stop.objects.create(name=s) for s in "ABCD"}
-        self.query = {"from": self.stops["A"].pk, "to": self.stops["D"].pk,
-                      "date": "2026-12-31", "time": "10:00"}
+        self.query = {
+            "from": self.stops["A"].pk,
+            "to": self.stops["D"].pk,
+            "date": "2026-12-31",
+            "time": "10:00",
+        }
 
     def ride(self, names, *times):
         number = str(Line.objects.count() + 1)
@@ -18,7 +22,9 @@ class ConnectionTests(TestCase):
         trip = Trip.objects.create(route=route, vehicle=Vehicle.objects.create(code=number))
         for i, (name, minute) in enumerate(zip(names, times, strict=True), 1):
             stop = RouteStop.objects.create(route=route, position=i, stop=self.stops[name])
-            StopTime.objects.create(trip=trip, route_stop=stop, arrival_time=minute, departure_time=minute)
+            StopTime.objects.create(
+                trip=trip, route_stop=stop, arrival_time=minute, departure_time=minute
+            )
         return trip.pk
 
     def search(self, **params):
@@ -53,14 +59,21 @@ class ConnectionTests(TestCase):
         page = self.search()
         self.assertEqual(len(page["results"]), 5)
         self.assertEqual(page["results"][0]["legs"][0]["stops"][0]["stop_order"], 3)
-        self.assertEqual(self.search(cursor=page["earlier"])["results"][-1]["departure_day_offset"], -1)
+        self.assertEqual(
+            self.search(cursor=page["earlier"])["results"][-1]["departure_day_offset"], -1
+        )
         later = self.search(cursor=page["later"])
         self.assertEqual(later["results"][0]["departure_time"], "10:25")
         self.assertEqual(self.search(cursor=later["earlier"]), page)
 
     def test_empty_and_invalid(self):
         self.assertEqual(self.search()["results"], [])
-        for key, value in [("time", "25:00"), ("date", "2026-02-29"), ("cursor", "x"),
-                           ("from", self.query["to"]), ("to", -1)]:
+        for key, value in [
+            ("time", "25:00"),
+            ("date", "2026-02-29"),
+            ("cursor", "x"),
+            ("from", self.query["to"]),
+            ("to", -1),
+        ]:
             self.assertEqual(self.client.get(self.url, self.query | {key: value}).status_code, 400)
         self.assertEqual(self.client.get(self.url, self.query | {"to": 999999}).status_code, 404)

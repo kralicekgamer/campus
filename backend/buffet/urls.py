@@ -14,13 +14,16 @@ Including another URLconf
     1. Import the include() function: from django.urls import include, path
     2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
 """
+
 from django.db import OperationalError, connection
 from django.http import JsonResponse
 from django.urls import include, path
-from products.views import LineViewSet, NetworkView, StopViewSet, TeamView
+
 from products.connections import connections
-from products.timetable import active, timetable
 from products.network_admin import AdminLines, AdminStops
+from products.products_api import TeamView
+from products.timetable import active, timetable
+from products.views import LineViewSet, NetworkView, StopViewSet
 
 stop_list = StopViewSet.as_view({"get": "list", "post": "create"})
 stop_detail = StopViewSet.as_view({"get": "retrieve", "put": "update", "delete": "destroy"})
@@ -59,7 +62,14 @@ for resource, view in (("lines", AdminLines), ("stops", AdminStops)):
     prefix = f"api/v1/admin/{resource}"
     urlpatterns += [
         path(prefix, view.as_view({"get": "list", "post": "create"})),
-        path(prefix + "/<str:pk>", view.as_view({
-            "get": "retrieve", "patch": "partial_update", "delete": "destroy",
-        })),
+        path(
+            prefix + "/<str:pk>",
+            view.as_view(
+                {
+                    "get": "retrieve",
+                    "patch": "partial_update",
+                    "delete": "destroy",
+                }
+            ),
+        ),
     ]

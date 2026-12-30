@@ -1,3 +1,4 @@
+import "./index.css";
 import ConnectionsPage from "./ConnectionsPage";
 import { TripPage } from "./Timetable";
 import React, { Suspense, lazy } from "react";
@@ -9,7 +10,6 @@ import MapPage from "./MapPage";
 import LinesPage from "./LinesPage";
 import LineDetailPage from "./LineDetailPage";
 import IntroGate from "./intro/IntroGate";
-import "./index.css";
 
 const MapPreviewPage = import.meta.env.DEV ? lazy(() => import("./map/MapPreviewPage")) : null;
 
@@ -20,7 +20,11 @@ function Page() {
   if (path === "/stops") return <StopsPage />;
   if (path === "/linky") return <LinesPage />;
   if (import.meta.env.DEV && path === "/mapa/nahledy") {
-    return <Suspense fallback={<p className="map-preview-loading">Načítám mapové náhledy…</p>}><MapPreviewPage /></Suspense>;
+    return (
+      <Suspense fallback={<p className="map-preview-loading">Načítám mapové náhledy…</p>}>
+        <MapPreviewPage />
+      </Suspense>
+    );
   }
   if (path === "/mapa") return <MapPage />;
   const trip = path.match(/^\/spoje\/(\d+)$/);
@@ -36,5 +40,5 @@ ReactDOM.createRoot(document.getElementById("root")).render(
   <React.StrictMode>
     <Page />
     <IntroGate />
-  </React.StrictMode>
+  </React.StrictMode>,
 );

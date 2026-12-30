@@ -53,7 +53,10 @@ async function bake(box, k, paint, extraK = []) {
     canvases.push({ k: scale, canvas });
   }
   const levels = await Promise.all(
-    canvases.map(async ({ k: scale, canvas }) => ({ k: scale, image: window.createImageBitmap ? await createImageBitmap(canvas) : canvas })),
+    canvases.map(async ({ k: scale, canvas }) => ({
+      k: scale,
+      image: window.createImageBitmap ? await createImageBitmap(canvas) : canvas,
+    })),
   );
   return { box, levels: levels.sort((a, b) => a.k - b.k) };
 }
@@ -96,7 +99,14 @@ export async function bakeSvg(svg, defs, k, box = svg.getAttribute("viewBox").sp
   if (texts.length) await document.fonts.load("700 20px Dosis").catch(() => {});
   return bake(box, k, (ctx, canvas) => {
     ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-    ctx.setTransform(canvas.width / width, 0, 0, canvas.height / height, (-x * canvas.width) / width, (-y * canvas.height) / height);
+    ctx.setTransform(
+      canvas.width / width,
+      0,
+      0,
+      canvas.height / height,
+      (-x * canvas.width) / width,
+      (-y * canvas.height) / height,
+    );
     loaded.forEach((args) => ctx.drawImage(...args));
     texts.forEach((node) => paintText(ctx, node));
   });
@@ -105,7 +115,12 @@ export async function bakeSvg(svg, defs, k, box = svg.getAttribute("viewBox").sp
 /** Oficiální logo; extraK přidá velikost přesně podle hlavičky, aby dosednutí bylo ostré. */
 export async function bakeLogo(path, width, height, k, extraK) {
   const image = await imageFromFile(path, width, height);
-  return bake([0, 0, width, height], k, (ctx, canvas) => ctx.drawImage(image, 0, 0, canvas.width, canvas.height), extraK);
+  return bake(
+    [0, 0, width, height],
+    k,
+    (ctx, canvas) => ctx.drawImage(image, 0, 0, canvas.width, canvas.height),
+    extraK,
+  );
 }
 
 /** Měkká záře. */

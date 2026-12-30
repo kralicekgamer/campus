@@ -1,4 +1,5 @@
 """Daily vehicle rotations. Times are minutes since local midnight."""
+
 import json
 from collections import defaultdict
 from pathlib import Path
@@ -7,11 +8,14 @@ DATA = Path(__file__).parent / "data"
 DURATION = dict(A=22, B=23, C=25, D=24)
 # Anchors: source IDs or (departure, direction) for generated pull-outs.
 BLOCKS = {
-    "A1": [101001, 102001], "A2": [(378, 0)],
-    "B1": [201001, 201002, 201003], "B2": [(382, 0), 202001, 202002, 202003],
+    "A1": [101001, 102001],
+    "A2": [(378, 0)],
+    "B1": [201001, 201002, 201003],
+    "B2": [(382, 0), 202001, 202002, 202003],
     "C1": [301001, 301003, 301004, 301006, 301007],
     "C2": [(360, 0), 301002, 302001, 301005],
-    "D1": [(0, 0)], "D2": [(360, 0)],
+    "D1": [(0, 0)],
+    "D2": [(360, 0)],
 }
 
 
@@ -95,6 +99,8 @@ def generated(line, direction, start, source):
         return [(start + x, start + x) for x in offsets]
     template = source[(1 + "ABC".index(line)) * 100000 + (direction + 1) * 1000 + 1][2]
     base = template[0][1]
+
     def scale(t):
         return start + round((t - base) * length / (template[-1][0] - base))
+
     return [(scale(a), scale(d)) for a, d in template]

@@ -26,11 +26,7 @@ export default function StopsLayer({ stops, transform, selectedStopId, selectedD
           }
         }}
       >
-        <circle
-          ref={selectedStopId === stop.id ? selectedDotRef : null}
-          className="map-stop__dot"
-          r="0.32"
-        />
+        <circle ref={selectedStopId === stop.id ? selectedDotRef : null} className="map-stop__dot" r="0.32" />
         <text className="map-stop__label" x="0.5" y="-0.4">
           {stop.name}
         </text>

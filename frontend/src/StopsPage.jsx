@@ -1,5 +1,9 @@
-import { useEffect, useState } from "react";
-import { getStopLines, getStops } from "./api";
+import "./stops.css";
+import Notice from "./shared/Notice";
+import useResource from "./shared/useResource";
+import useStopLines from "./shared/useStopLines";
+import { useEffect, useMemo, useState } from "react";
+import { getStops } from "./api";
 import Layout from "./Layout";
 import { textColorFor } from "./lineStyle";
 import StopImage from "./StopImage";
@@ -10,34 +14,10 @@ function initialQuery() {
 }
 
 export default function StopsPage() {
-  const [stops, setStops] = useState(null);
-  const [error, setError] = useState("");
+  const { data: stops, error } = useResource(getStops);
   const [query, setQuery] = useState(initialQuery);
-  // Stop id -> lines serving it, from GET /v1/stops/{id}/lines. A stop whose lines fail to load
-  // simply shows no badges; the card and its link to the stop detail still work.
-  const [linesByStop, setLinesByStop] = useState({});
-
-  useEffect(() => {
-    getStops()
-      .then(setStops)
-      .catch((e) => setError(e.message));
-  }, []);
-
-  useEffect(() => {
-    if (!stops) return undefined;
-    let cancelled = false;
-    Promise.all(stops.map((stop) => getStopLines(stop.id).catch(() => []))).then((results) => {
-      if (cancelled) return;
-      const byStop = {};
-      stops.forEach((stop, i) => {
-        byStop[stop.id] = results[i];
-      });
-      setLinesByStop(byStop);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [stops]);
+  const stopIds = useMemo(() => stops?.map((stop) => stop.id) ?? [], [stops]);
+  const linesByStop = useStopLines(stopIds);
 
   useEffect(() => {
     // Keep the query in the URL so it survives "back" from the detail page and can be shared.
@@ -82,21 +62,19 @@ export default function StopsPage() {
       </header>
 
       {error ? (
-        <p className="notice notice--error" role="alert">
-          {error}
-        </p>
+        <Notice error>{error.message}</Notice>
       ) : stops === null ? (
-        <p className="notice">Načítám zastávky…</p>
+        <Notice>Načítám zastávky…</Notice>
       ) : stops.length === 0 ? (
-        <p className="notice">Zatím tu nejsou žádné zastávky.</p>
+        <Notice>Zatím tu nejsou žádné zastávky.</Notice>
       ) : results.length === 0 ? (
-        <p className="notice">Žádná zastávka neodpovídá „{query.trim()}“.</p>
+        <Notice>Žádná zastávka neodpovídá „{query.trim()}“.</Notice>
       ) : (
         <ul className="stop-grid">
           {results.map((stop) => (
             <li key={stop.id}>
               {/* The card holds two sibling links: the stop detail and the line badges. */}
-              <article className="stop-card">
+              <article className="stop-card surface">
                 <a className="stop-card__link" href={`/stops/${stop.id}`}>
                   <StopImage stop={stop} />
                   {stop.is_on_request && <span className="badge">Na znamení</span>}

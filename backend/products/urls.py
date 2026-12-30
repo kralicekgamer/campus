@@ -1,15 +1,20 @@
 from django.urls import path
-from .views import ProductViewSet
 
-product_list = ProductViewSet.as_view({
-    "get": "list",
-    "post": "create",
-})
+from .products_api import ProductViewSet
 
-product_detail = ProductViewSet.as_view({
-    "put": "update",
-    "delete": "destroy",
-})
+product_list = ProductViewSet.as_view(
+    {
+        "get": "list",
+        "post": "create",
+    }
+)
+
+product_detail = ProductViewSet.as_view(
+    {
+        "put": "update",
+        "delete": "destroy",
+    }
+)
 
 urlpatterns = [
     path("", product_list),

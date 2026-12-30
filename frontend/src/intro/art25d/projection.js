@@ -9,7 +9,8 @@ const n = (value) => +value.toFixed(3);
 /** Čelní obdélník; y je spodní hrana. */
 export const frontFace = (x, y, w, h) => `M${n(x)} ${n(y)}v${n(-h)}h${n(w)}v${n(h)}Z`;
 /** Horní plocha kvádru. */
-export const topFace = (x, y, w, h, d) => `M${n(x)} ${n(y - h)}l${n(d)} ${n(d * SLOPE)}h${n(w)}l${n(-d)} ${n(-d * SLOPE)}Z`;
+export const topFace = (x, y, w, h, d) =>
+  `M${n(x)} ${n(y - h)}l${n(d)} ${n(d * SLOPE)}h${n(w)}l${n(-d)} ${n(-d * SLOPE)}Z`;
 /** Pravý bok kvádru. */
 export const sideFace = (x, y, w, h, d) => `M${n(x + w)} ${n(y)}v${n(-h)}l${n(d)} ${n(d * SLOPE)}v${n(h)}Z`;
 /** Výřez v pravém boku: a..b je poloha v hloubce 0..1, top/height svisle. */

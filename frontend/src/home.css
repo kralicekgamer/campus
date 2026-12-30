@@ -1,0 +1,45 @@
+/* Původní úvod má vlastní rozměry a typografii. */
+.home {
+  min-height: 100vh;
+  background: #f5f5f5;
+  color: #1a1a1a;
+  font-weight: 400;
+}
+
+.home .page {
+  width: 100%;
+  max-width: 1200px;
+  padding: var(--space-5) var(--gutter) var(--space-6);
+}
+
+/* Úvodní stránka */
+.landing-page {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: calc(100vh - 220px);
+}
+
+.landing-page h1 {
+  margin: auto;
+  max-width: 12ch;
+  font-size: clamp(3rem, 10vw, 8rem);
+  font-weight: 700;
+  line-height: 0.95;
+  color: var(--tda-blue-dark);
+  text-align: center;
+}
+
+.team-signature {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 20px 0 8px;
+  color: #5c5c5c;
+  font-size: 0.95rem;
+  text-align: center;
+}
+
+.team-signature strong {
+  color: var(--tda-blue-dark);
+}

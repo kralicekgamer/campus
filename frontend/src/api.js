@@ -42,69 +42,39 @@ export async function deleteProduct(id) {
   return res.json();
 }
 
-export async function getNetwork() {
-  const res = await fetch(`${API_URL}/v1/network`);
-  if (!res.ok) throw new Error(`Nepodařilo se načíst síť (HTTP ${res.status}).`);
-  return res.json();
-}
-
-export async function getStops() {
-  const res = await fetch(`${API_URL}/v1/stops`);
-  if (!res.ok) {
-    throw new Error(`Nepodařilo se načíst zastávky (HTTP ${res.status}).`);
-  }
-  return res.json();
-}
-
-export async function getStop(id) {
-  const res = await fetch(`${API_URL}/v1/stops/${id}`);
-  if (res.status === 404) {
-    throw new Error("Tahle zastávka neexistuje.");
-  }
-  if (!res.ok) {
-    throw new Error(`Nepodařilo se načíst zastávku (HTTP ${res.status}).`);
-  }
-  return res.json();
-}
-
-export async function getLines() {
-  const res = await fetch(`${API_URL}/v1/lines`);
-  if (!res.ok) {
-    throw new Error(`Nepodařilo se načíst linky (HTTP ${res.status}).`);
-  }
-  return res.json();
-}
-
 export class NotFoundError extends Error {}
 
-export async function getLine(id) {
-  let res;
+async function readNetwork(path, label, { missing, unavailable } = {}) {
+  let response;
   try {
-    res = await fetch(`${API_URL}/v1/lines/${id}`);
-  } catch {
-    throw new Error("Server není dostupný, zkuste to prosím později.");
+    response = await fetch(`${API_URL}/v1/${path}`);
+  } catch (error) {
+    if (unavailable) throw new Error(unavailable, { cause: error });
+    throw error;
   }
-  if (res.status === 404) {
-    throw new NotFoundError("Tahle linka neexistuje.");
-  }
-  if (!res.ok) {
-    throw new Error(`Nepodařilo se načíst linku (HTTP ${res.status}).`);
-  }
-  return res.json();
+  if (response.status === 404 && missing) throw missing();
+  if (!response.ok) throw new Error(`Nepodařilo se načíst ${label} (HTTP ${response.status}).`);
+  return response.json();
 }
 
-// GET /v1/stops/{id}/lines: lines serving a stop (used for transfers on the line detail).
-export async function getStopLines(stopId) {
-  const res = await fetch(`${API_URL}/v1/stops/${stopId}/lines`);
-  if (!res.ok) {
-    throw new Error(`Nepodařilo se načíst linky zastávky (HTTP ${res.status}).`);
-  }
-  return res.json();
-}
+export const getNetwork = () => readNetwork("network", "síť");
+export const getStops = () => readNetwork("stops", "zastávky");
+export const getStop = (id) =>
+  readNetwork(`stops/${id}`, "zastávku", {
+    missing: () => new Error("Tahle zastávka neexistuje."),
+  });
+export const getLines = () => readNetwork("lines", "linky");
+export const getLine = (id) =>
+  readNetwork(`lines/${id}`, "linku", {
+    missing: () => new NotFoundError("Tahle linka neexistuje."),
+    unavailable: "Server není dostupný, zkuste to prosím později.",
+  });
+export const getStopLines = (id) => readNetwork(`stops/${id}/lines`, "linky zastávky");
 
 export async function timetable(path) {
   const response = await fetch(`${API_URL}/v1/${path}`);
-  if (!response.ok) throw new Error(response.status === 404 ? "Záznam nenalezen." : "Jízdní řád se nepodařilo načíst.");
+  if (!response.ok)
+    throw new Error(response.status === 404 ? "Záznam nenalezen." : "Jízdní řád se nepodařilo načíst.");
   return response.json();
 }
 

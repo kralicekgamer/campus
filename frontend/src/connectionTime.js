@@ -1,9 +1,16 @@
 // Civil time, independent of the browser's timezone.
 export function pragueNow(now = new Date()) {
-  const options = { timeZone: "Europe/Prague", hourCycle: "h23", year: "numeric",
-    month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" };
+  const options = {
+    timeZone: "Europe/Prague",
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  };
   const parts = new Intl.DateTimeFormat("en-GB", options).formatToParts(now);
-  const { year, month, day, hour, minute } = Object.fromEntries(parts.map(p => [p.type, p.value]));
+  const { year, month, day, hour, minute } = Object.fromEntries(parts.map((p) => [p.type, p.value]));
   return { date: `${year}-${month}-${day}`, time: `${hour}:${minute}` };
 }
 

@@ -26,7 +26,7 @@ npm run build
 | `src/search.test.js`, `src/lineRoutes.test.js`, `src/networkSchema.test.js` | Vyhledávání, pořadí zastávek, výběr směru, přestupy a schéma. |
 | `src/departures.test.js`, `src/tripProgress.test.js` | Okna odjezdů, čekání na konečné, opakované zastávky, průjezd půlnocí a odhad polohy. |
 | `src/map/*.test.js`, `src/map/data/*.test.js` | Výřez mapy, promítnutí živé sítě, trasy a deterministické generování. |
-| `tests/http-and-ui.test.js` | Cesty klienta pod `/api`, chybové odpovědi, HTML detailu spoje, návrat na zastávku, vypnutá vrstva vozidel, diagram, náhledy a odpovědi vývojového generátoru mapy. |
+| `tests/http-and-ui.test.js` | Navigace, dostupná hlášení, dílčí výpadek linek, cesty klienta pod `/api`, chybové odpovědi, HTML detailu spoje, návrat na zastávku, vypnutá vrstva vozidel, diagram, náhledy a odpovědi vývojového generátoru mapy. |
 
 ```sh
 node --test src/departures.test.js src/tripProgress.test.js tests/http-and-ui.test.js

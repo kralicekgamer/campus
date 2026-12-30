@@ -1,4 +1,5 @@
 """Network edits share a transaction with the parent stop or line."""
+
 import logging
 from collections import defaultdict
 
@@ -15,10 +16,9 @@ def replace_stops(route, ids):
         logging.getLogger(__name__).warning("Změna trasy %s ruší její jízdní řád.", route.pk)
         route.trips.all().delete()
     route.route_stops.all().delete()
-    RouteStop.objects.bulk_create([
-        RouteStop(route=route, stop_id=pk, position=i)
-        for i, pk in enumerate(ids, 1)
-    ])
+    RouteStop.objects.bulk_create(
+        [RouteStop(route=route, stop_id=pk, position=i) for i, pk in enumerate(ids, 1)]
+    )
 
 
 def replace_routes(line, routes):
@@ -41,8 +41,11 @@ def replace_placements(stop, placements):
         if not Line.objects.select_for_update().filter(pk=line_id).exists():
             raise ValidationError("Unknown line ID.")
         route, _ = Route.objects.get_or_create(line_id=line_id, direction=direction)
-        ids = list(route.route_stops.exclude(stop=stop).order_by("position")
-                   .values_list("stop_id", flat=True))
+        ids = list(
+            route.route_stops.exclude(stop=stop)
+            .order_by("position")
+            .values_list("stop_id", flat=True)
+        )
         positions = sorted(by_route[key])
         if len(set(positions)) != len(positions):
             raise ValidationError("Duplicate position on the same route.")
@@ -55,9 +58,13 @@ def replace_placements(stop, placements):
 
 def refresh_transfers():
     from django.db.models import Count
-    transfers = list(RouteStop.objects.values("stop_id")
-                     .annotate(total=Count("route__line_id", distinct=True))
-                     .filter(total__gt=1).values_list("stop_id", flat=True))
+
+    transfers = list(
+        RouteStop.objects.values("stop_id")
+        .annotate(total=Count("route__line_id", distinct=True))
+        .filter(total__gt=1)
+        .values_list("stop_id", flat=True)
+    )
     Stop.objects.filter(is_transfer=True).exclude(pk__in=transfers).update(is_transfer=False)
     Stop.objects.filter(is_transfer=False, pk__in=transfers).update(is_transfer=True)
 

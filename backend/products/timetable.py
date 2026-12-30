@@ -14,7 +14,8 @@ PRAGUE = ZoneInfo("Europe/Prague")
 def trips():
     rows = StopTime.objects.select_related("route_stop__stop").order_by("route_stop__position")
     return Trip.objects.select_related("route__line", "vehicle").prefetch_related(
-        Prefetch("times", queryset=rows, to_attr="schedule"))
+        Prefetch("times", queryset=rows, to_attr="schedule")
+    )
 
 
 def clock(field, value):
@@ -28,8 +29,11 @@ def times(row):
 
 def station(request, row):
     stop = row.route_stop.stop
-    return dict(id=stop.pk, name=stop.name,
-                image_url=request.build_absolute_uri(stop.image_url) if stop.image_url else None)
+    return dict(
+        id=stop.pk,
+        name=stop.name,
+        image_url=request.build_absolute_uri(stop.image_url) if stop.image_url else None,
+    )
 
 
 @require_GET
@@ -53,18 +57,32 @@ def timetable(request, pk, kind):
         if not rows:
             continue
         line = trip.route.line
-        common = dict(line=dict(id=line.pk, number=line.number, name=line.name,
-                                type=line.type, color=line.color),
-                      direction=trip.route.direction, destination=station(request, rows[-1]))
+        common = dict(
+            line=dict(
+                id=line.pk, number=line.number, name=line.name, type=line.type, color=line.color
+            ),
+            direction=trip.route.direction,
+            destination=station(request, rows[-1]),
+        )
         if kind == "stops":
-            result.extend(dict(trip_id=trip.pk, **common, **times(row))
-                          for row in rows[:-1] if row.route_stop.stop_id == pk)
+            result.extend(
+                dict(trip_id=trip.pk, **common, **times(row))
+                for row in rows[:-1]
+                if row.route_stop.stop_id == pk
+            )
             continue
-        summary = dict(id=trip.pk, route_id=trip.route_id, origin=station(request, rows[0]),
-                       **common, **clock("departure", rows[0].departure_time))
+        summary = dict(
+            id=trip.pk,
+            route_id=trip.route_id,
+            origin=station(request, rows[0]),
+            **common,
+            **clock("departure", rows[0].departure_time),
+        )
         if kind == "trips":
-            summary["stops"] = [dict(stop_order=r.route_stop.position, stop=station(request, r),
-                                     **times(r)) for r in rows]
+            summary["stops"] = [
+                dict(stop_order=r.route_stop.position, stop=station(request, r), **times(r))
+                for r in rows
+            ]
             return JsonResponse(summary)
         result.append(summary)
     result.sort(key=lambda t: (t["departure_day_offset"], t["departure_time"]))
@@ -88,26 +106,44 @@ def active_at(now):
         next_day = day + (1440 if trip == block[-1] else 0)
         end = day + trip.schedule[-1].arrival_time
         start = next_day + following.schedule[0].departure_time
-        if minute >= end and (start - end > 60 or
-                              trip.schedule[-1].route_stop.stop_id != following.schedule[0].route_stop.stop_id):
+        if minute >= end and (
+            start - end > 60
+            or trip.schedule[-1].route_stop.stop_id != following.schedule[0].route_stop.stop_id
+        ):
             continue
 
         def journey(t, offset):
             def stamp(value):
                 return int((midnight + timedelta(minutes=value + offset)).timestamp() * 1000)
-            return dict(id=t.pk, route_id=t.route_id, line_id=t.route.line_id,
-                        direction=t.route.direction, destination=t.schedule[-1].route_stop.stop.name,
-                        stops=[dict(id=r.route_stop.stop_id, position=r.route_stop.position,
-                                    arrival=stamp(r.arrival_time), departure=stamp(r.departure_time))
-                               for r in t.schedule])
+
+            return dict(
+                id=t.pk,
+                route_id=t.route_id,
+                line_id=t.route.line_id,
+                direction=t.route.direction,
+                destination=t.schedule[-1].route_stop.stop.name,
+                stops=[
+                    dict(
+                        id=r.route_stop.stop_id,
+                        position=r.route_stop.position,
+                        arrival=stamp(r.arrival_time),
+                        departure=stamp(r.departure_time),
+                    )
+                    for r in t.schedule
+                ],
+            )
 
         state = "layover" if minute >= end else "moving"
         if any(day + r.arrival_time <= minute < day + r.departure_time for r in trip.schedule):
             state = "stopped"
-        yield dict(code=code, state=state, current=journey(trip, day), next=journey(following, next_day))
+        yield dict(
+            code=code, state=state, current=journey(trip, day), next=journey(following, next_day)
+        )
 
 
 @require_GET
 def active(request):
     now = datetime.now(PRAGUE)
-    return JsonResponse(dict(server_time=int(now.timestamp() * 1000), vehicles=list(active_at(now))))
+    return JsonResponse(
+        dict(server_time=int(now.timestamp() * 1000), vehicles=list(active_at(now)))
+    )

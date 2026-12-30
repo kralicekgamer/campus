@@ -106,7 +106,11 @@ function stopForRay([x1, y1, x2, y2]) {
     const along = (dx * (ay - BULB.y) - dy * (ax - BULB.x)) / det; // 0..1 na úsečce
     const out = (ex * (ay - BULB.y) - ey * (ax - BULB.x)) / det; // násobek směru ven
     if (along >= 0 && along <= 1 && out > 0) {
-      return { x: ax + ex * along, y: ay + ey * along, s: LENGTHS[i - 1] + (LENGTHS[i] - LENGTHS[i - 1]) * along };
+      return {
+        x: ax + ex * along,
+        y: ay + ey * along,
+        s: LENGTHS[i - 1] + (LENGTHS[i] - LENGTHS[i - 1]) * along,
+      };
     }
   }
   throw new Error("Paprsek neprotíná trasu");

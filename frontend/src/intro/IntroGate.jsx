@@ -8,7 +8,8 @@ const params = new URLSearchParams(window.location.search);
 // Jen pro vývoj: ?introAt=1.4 zastaví animaci v daném čase (v sekundách).
 const freezeAt = import.meta.env.DEV && params.has("introAt") ? Number(params.get("introAt")) : null;
 const playOnLoad =
-  document.documentElement.classList.contains(PENDING) || (import.meta.env.DEV && (params.has("intro") || freezeAt !== null));
+  document.documentElement.classList.contains(PENDING) ||
+  (import.meta.env.DEV && (params.has("intro") || freezeAt !== null));
 
 export function revealSite() {
   document.documentElement.classList.remove(PENDING);
@@ -47,7 +48,12 @@ export default function IntroGate() {
       setRun(count);
     };
     const onKeyDown = (event) => {
-      if (event.shiftKey && event.code === "KeyI" && !event.ctrlKey && !event.target.closest?.("input, textarea")) {
+      if (
+        event.shiftKey &&
+        event.code === "KeyI" &&
+        !event.ctrlKey &&
+        !event.target.closest?.("input, textarea")
+      ) {
         window.replayIntro();
       }
     };
@@ -62,7 +68,12 @@ export default function IntroGate() {
   return (
     <IntroBoundary key={run}>
       <Suspense fallback={null}>
-        <SiteIntro speed={import.meta.env.DEV ? speed : 1} freezeAt={run === 1 ? freezeAt : null} onReady={revealSite} onDone={finish} />
+        <SiteIntro
+          speed={import.meta.env.DEV ? speed : 1}
+          freezeAt={run === 1 ? freezeAt : null}
+          onReady={revealSite}
+          onDone={finish}
+        />
       </Suspense>
     </IntroBoundary>
   );

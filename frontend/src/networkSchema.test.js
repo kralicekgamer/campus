@@ -23,7 +23,10 @@ test("the four lines share three hubs and a mirrored return is drawn only once",
   assert.equal(stops.length, 20);
   assert.equal(routes.length, 4);
   assert.equal(stops.filter((s) => s.isTransfer).length, 3);
-  assert.deepEqual(stops.find((s) => s.id === 8).lines.map((l) => l.id), ["B", "C", "D"]);
+  assert.deepEqual(
+    stops.find((s) => s.id === 8).lines.map((l) => l.id),
+    ["B", "C", "D"],
+  );
   assert.deepEqual(routes[1].stopNames, ["6", "2", "16", "7", "8", "9", "10", "11"]);
   for (const track of routes) {
     assert.equal(track.d.split("M").length - 1, track.stopNames.length - 1);
@@ -55,7 +58,13 @@ test("opposite services on the same segment run in parallel", () => {
   const schema = buildSchema([line(1, [1, 2]), line(2, [2, 1])]);
   assert.equal(schema.stops.length, 2);
   assert.notEqual(schema.routes[0].d, schema.routes[1].d);
-  assert.deepEqual(schema.routes.map((r) => r.stopNames), [["1", "2"], ["2", "1"]]);
+  assert.deepEqual(
+    schema.routes.map((r) => r.stopNames),
+    [
+      ["1", "2"],
+      ["2", "1"],
+    ],
+  );
 });
 
 for (const size of [5, 10, 20]) {
@@ -69,7 +78,8 @@ for (const size of [5, 10, 20]) {
       assert.ok(s.y > schema.top && s.y < schema.top + schema.height);
       for (const other of schema.stops) {
         if (other === s) continue;
-        const a = s.label, b = other.label;
+        const a = s.label,
+          b = other.label;
         assert.ok(Math.abs(a.x - b.x) >= a.w + b.w || Math.abs(a.y - b.y) >= a.h + b.h);
       }
     }
@@ -89,7 +99,9 @@ test("long horizontal labels remain within the canvas", () => {
 
 test("a new line cannot move existing stations, even with coincident coordinates", () => {
   const data = Array.from({ length: 20 }, (_, i) => ({
-    id: i + 1, x: (i * 13) % 98, y: (i * 17) % 110,
+    id: i + 1,
+    x: (i * 13) % 98,
+    y: (i * 17) % 110,
   }));
   data[16].x = data[7].x;
   data[16].y = data[7].y;
