@@ -22,7 +22,9 @@ export default function LinesPage() {
       <h1 className="page-title">Linky</h1>
 
       {error ? (
-        <Notice error>{error.message}</Notice>
+        <Notice error retry={() => window.location.reload()}>
+          {error.message}
+        </Notice>
       ) : lines === null ? (
         <Notice>Načítám linky…</Notice>
       ) : lines.length === 0 ? (

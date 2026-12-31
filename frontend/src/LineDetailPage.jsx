@@ -1,5 +1,6 @@
 import "./lines.css";
 import Notice from "./shared/Notice";
+import ErrorPage from "./shared/ErrorPage";
 import useResource from "./shared/useResource";
 import useStopLines from "./shared/useStopLines";
 import { useEffect, useMemo, useState } from "react";
@@ -33,18 +34,22 @@ export default function LineDetailPage({ id }) {
 
   const route = pickRoute(line?.routes, routeId);
   const stops = orderedStops(route);
+  if (error)
+    return (
+      <ErrorPage
+        error={error}
+        title={error instanceof NotFoundError ? "Linka nebyla nalezena" : "Linku se nepodařilo načíst"}
+        href="/linky"
+        label="Všechny linky"
+      />
+    );
 
   return (
     <Layout>
       <a className="back-link" href="/linky">
         ← Všechny linky
       </a>
-      {error ? (
-        <Notice error>
-          {error.message}
-          {error instanceof NotFoundError && " Vyberte prosím linku ze seznamu."}
-        </Notice>
-      ) : !line ? (
+      {!line ? (
         <Notice>Načítám linku…</Notice>
       ) : (
         <article className="line-detail" style={{ "--line-color": line.color }}>

@@ -3,6 +3,7 @@ import { after, test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { createServer } from "vite";
+import { resultTarget } from "../src/connections/returnToResults.js";
 
 const server = await createServer({
   define: { "import.meta.env.VITE_API_URL": JSON.stringify("/api") },
@@ -15,6 +16,7 @@ const { SearchForm } = await server.ssrLoadModule("/src/connections/SearchForm.j
 const { ConnectionCard } = await server.ssrLoadModule("/src/connections/ConnectionCard.jsx");
 const { loadStopLines } = await server.ssrLoadModule("/src/shared/useStopLines.js");
 const { default: Notice } = await server.ssrLoadModule("/src/shared/Notice.jsx");
+const { default: ErrorPage } = await server.ssrLoadModule("/src/shared/ErrorPage.jsx");
 const api = await server.ssrLoadModule("/src/api.js");
 const { SiteHeader } = await server.ssrLoadModule("/src/Layout.jsx");
 const { default: App } = await server.ssrLoadModule("/src/App.jsx");
@@ -335,9 +337,42 @@ test("Neaktivní vrstva vozidel je označená a nelze ji zapnout", () => {
 
 test("Jízdní řád rozlišuje nenalezený spoj a nedostupnou službu", async (t) => {
   const fetch = t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 404 }));
-  await assert.rejects(api.timetable("trips/12"), /nenalezen/);
+  await assert.rejects(api.timetable("trips/12"), {
+    message: "Tento spoj se nepodařilo najít.",
+    constructor: api.NotFoundError,
+  });
   fetch.mock.mockImplementation(async () => new Response(null, { status: 503 }));
   await assert.rejects(api.timetable("trips/12"), /nepodařilo načíst/);
+});
+
+test("Chybová stránka nabídne cestu dál a opakování jen při výpadku", () => {
+  for (const error of [undefined, new api.NotFoundError(), new Error()]) {
+    const html = renderToStaticMarkup(
+      createElement(ErrorPage, { error, title: "Spoj", href: "/spojeni", label: "Vyhledat spojení" }),
+    );
+    assert.match(html, /role="alert"/);
+    assert.match(html, /href="\/spojeni">(?:<svg.*?<\/svg>)?Vyhledat spojení<\/a>/);
+    const temporary = error && !(error instanceof api.NotFoundError);
+    assert.equal(html.includes("Zkusit znovu"), !!temporary);
+    assert.equal(html.includes("Chyba 404"), !temporary);
+    assert.equal(html.includes("Tudy nic nejede."), !temporary);
+    assert.equal(html.includes("/images/404.svg"), !temporary);
+    assert.equal(html.includes("Na úvod"), !temporary);
+  }
+});
+
+test("Statická 404 zachová návrat k výchozí zastávce i odkaz na úvod", () => {
+  const html = renderToStaticMarkup(
+    createElement(ErrorPage, {
+      error: new api.NotFoundError(),
+      title: "Tento spoj se nepodařilo najít.",
+      href: "/stops/2",
+      label: "Zpět na zastávku",
+    }),
+  );
+  assert.match(html, /<p>Tento spoj se nepodařilo najít\.<\/p>/);
+  assert.match(html, /<a href="\/stops\/2">.*?Zpět na zastávku<\/a>/);
+  assert.match(html, /<a href="\/">.*?Na úvod<\/a>/);
 });
 
 test("Hledání spojení zachová ID, datum, čas i záporný kurzor", async (t) => {
@@ -349,7 +384,10 @@ test("Hledání spojení zachová ID, datum, čas i záporný kurzor", async (t)
     "/api/v1/connections?from=80&to=82&date=2026-12-31&time=23%3A55&cursor=-5",
   );
   mock.mock.mockImplementation(() => Response.json({ error: "Chybná zastávka" }, { status: 400 }));
-  await assert.rejects(api.getConnections(query), /Chybná zastávka/);
+  await assert.rejects(api.getConnections(query), {
+    constructor: api.InvalidConnectionError,
+    message: "Chybná zastávka",
+  });
 });
 
 test("Rozbalená cesta ukáže čekání, zastávky a odkazy na oba spoje", async () => {
@@ -402,11 +440,21 @@ test("Rozbalená cesta ukáže čekání, zastávky a odkazy na oba spoje", asyn
   for (const expanded of [false, true]) {
     const card = renderToStaticMarkup(createElement(ConnectionCard, { result, index: 6, query, expanded }));
     assert.equal(card.includes("Mezizastávka"), expanded);
+    assert.ok(card.includes(expanded ? "Skrýt mezizastávky" : "Zobrazit mezizastávky"));
     assert.ok(card.includes(`aria-expanded="${expanded}"`));
+    const detail = new URL(
+      card.match(/href="(\/spoje\/710[^"]+)"/)[1].replaceAll("&amp;", "&"),
+      "https://campus.test",
+    );
+    const back = new URL(detail.searchParams.get("navrat"), detail);
+    assert.equal(back.searchParams.get("cursor"), "5");
+    assert.deepEqual(resultTarget(back.hash), { id: "cesta-6", expanded: expanded ? [6] : [] });
   }
 });
 
 test("Návrat k výsledkům respektuje datum jízdy a odmítne cizí URL", () => {
+  assert.deepEqual(resultTarget("#cesta--3"), { id: "cesta--3", expanded: [-3] });
+  assert.equal(resultTarget("#cesta-xyz"), null);
   const params = new URLSearchParams({ datum: "2099-12-31", navrat: "/spojeni?from=80&to=82#cesta-1" });
   const html = tripHtml(1435, params.toString());
   assert.match(html, /href="\/spojeni\?from=80&amp;to=82#cesta-1"/);

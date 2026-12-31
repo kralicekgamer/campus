@@ -1,46 +1,67 @@
-import { useEffect, useState } from "react";
-import { getConnections } from "../api";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { getConnections, InvalidConnectionError } from "../api";
 import Notice from "../shared/Notice";
 import { ConnectionCard } from "./ConnectionCard";
+import { resultTarget } from "./returnToResults";
 
-export default function Results({ query }) {
+export default function Results({ query, formReady }) {
   const [pages, setPages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(null);
   const cursor = Number(query.cursor || 0);
-  useEffect(() => {
-    let cancelled = false;
-    getConnections(query)
-      .then((page) => {
-        if (!cancelled) setPages([{ ...page, cursor }]);
-      })
-      .catch(() => {
-        if (!cancelled) setFailed(cursor);
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [query, cursor]);
+  const [saved] = useState(() => window.history.state?.connections);
+  const target = resultTarget(window.location.hash);
+  const [expanded, setExpanded] = useState(() => saved?.expanded ?? target?.expanded ?? []);
+  const restored = useRef(false);
 
-  async function load(next) {
+  // Ukládáme jen stav zobrazení u konkrétní položky historie. Jízdní řády načteme znovu.
+  useEffect(() => {
+    function save() {
+      if (!pages.length) return;
+      const connections = { cursors: pages.map((page) => page.cursor), expanded, y: window.scrollY };
+      window.history.replaceState({ ...window.history.state, connections }, "");
+    }
+    window.addEventListener("pagehide", save);
+    return () => window.removeEventListener("pagehide", save);
+  }, [pages, expanded]);
+
+  // Formulář i výsledky mění výšku stránky po načtení.
+  const cardId = target?.id;
+  useLayoutEffect(() => {
+    if (restored.current || !formReady || !pages.length) return;
+    restored.current = true;
+    if (saved) window.scrollTo(0, saved.y);
+    else if (cardId) document.getElementById(cardId)?.scrollIntoView();
+  }, [formReady, pages, saved, cardId]);
+
+  async function load(cursors, signal) {
     setFailed(null);
     setLoading(true);
     try {
-      const page = await getConnections({ ...query, cursor: next });
-      setPages((old) => [...old, { ...page, cursor: next }].sort((a, b) => a.cursor - b.cursor));
-    } catch {
-      setFailed(next);
+      // Po dlouhém listování neposílej všechny požadavky na server najednou.
+      const results = [];
+      for (const cursor of cursors) {
+        const page = await getConnections({ ...query, cursor }, signal);
+        results.push({ ...page, cursor });
+      }
+      if (!signal?.aborted) setPages((old) => [...old, ...results].sort((a, b) => a.cursor - b.cursor));
+    } catch (error) {
+      if (!signal?.aborted) setFailed({ cursors, error });
     } finally {
-      setLoading(false);
+      if (!signal?.aborted) setLoading(false);
     }
   }
 
+  useEffect(() => {
+    const controller = new AbortController();
+    load(saved?.cursors ?? [cursor], controller.signal);
+    return () => controller.abort();
+  }, [query, cursor, saved]);
+
+  const invalid = failed?.error instanceof InvalidConnectionError;
   const more = (label, next) =>
     next != null && (
-      <button className="more-button" disabled={loading} onClick={() => load(next)}>
+      <button className="more-button" disabled={loading} onClick={() => load([next])}>
         {label}
       </button>
     );
@@ -56,7 +77,10 @@ export default function Results({ query }) {
               result={result}
               index={index}
               query={{ ...query, cursor: page.cursor }}
-              expanded={window.location.hash === "#cesta-" + index}
+              expanded={expanded.includes(index)}
+              onToggle={() =>
+                setExpanded((old) => (old.includes(index) ? old.filter((n) => n !== index) : [...old, index]))
+              }
             />
           );
         }),
@@ -64,9 +88,15 @@ export default function Results({ query }) {
       {pages[0]?.results.length === 0 && <Notice>Mezi těmito zastávkami není žádné spojení.</Notice>}
       {more("↓ Pozdější spojení", pages.at(-1)?.later)}
       {loading && <Notice>Hledám spojení…</Notice>}
-      {failed !== null && (
-        <Notice error retry={() => load(failed)}>
-          Spojení se nepodařilo načíst.
+      {failed && (
+        <Notice error retry={invalid ? undefined : () => load(failed.cursors)}>
+          {invalid ? (
+            <>
+              {failed.error.message} <a href="/spojeni">Nové hledání</a>
+            </>
+          ) : (
+            "Spojení se nepodařilo načíst."
+          )}
         </Notice>
       )}
     </div>

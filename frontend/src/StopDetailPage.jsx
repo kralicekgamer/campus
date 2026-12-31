@@ -1,9 +1,10 @@
 import "./stops.css";
 import Notice from "./shared/Notice";
+import ErrorPage from "./shared/ErrorPage";
 import useResource from "./shared/useResource";
 import { Board } from "./timetable/Board";
 import { useEffect } from "react";
-import { getStop, getStopLines } from "./api";
+import { getStop, getStopLines, NotFoundError } from "./api";
 import Layout from "./Layout";
 import LineBadge from "./LineBadge";
 import StopImage from "./StopImage";
@@ -38,14 +39,22 @@ export default function StopDetailPage({ id }) {
     if (stop) document.title = `${stop.name} – Think different Academy`;
   }, [stop]);
 
+  if (error)
+    return (
+      <ErrorPage
+        error={error}
+        title={error instanceof NotFoundError ? "Zastávka nebyla nalezena" : "Zastávku se nepodařilo načíst"}
+        href={backHref()}
+        label="Zpět na zastávky"
+      />
+    );
+
   return (
     <Layout>
       <a className="back-link" href={backHref()}>
         ← Všechny zastávky
       </a>
-      {error ? (
-        <Notice error>{error.message}</Notice>
-      ) : !stop ? (
+      {!stop ? (
         <Notice>Načítám zastávku…</Notice>
       ) : (
         <article className="stop-detail">
@@ -54,7 +63,9 @@ export default function StopDetailPage({ id }) {
             <h1 className="page-title">{stop.name}</h1>
             <section className="stop-detail__lines" aria-label="Linky na zastávce">
               {linesError ? (
-                <Notice error>{linesError.message}</Notice>
+                <Notice error retry={() => window.location.reload()}>
+                  {linesError.message}
+                </Notice>
               ) : !lines ? (
                 <Notice>Načítám linky…</Notice>
               ) : lines.length === 0 ? (

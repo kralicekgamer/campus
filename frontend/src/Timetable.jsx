@@ -3,11 +3,34 @@ import { useState } from "react";
 import { pragueNow } from "./connectionTime";
 import { minutes, boardingIndex, estimate } from "./tripProgress";
 import Layout from "./Layout";
+import ErrorPage from "./shared/ErrorPage";
+import { NotFoundError } from "./api";
+import { returnToResults } from "./connections/returnToResults";
 import LineBadge from "./LineBadge";
 import useSchedule from "./timetable/useSchedule";
 
+function searchLink(params) {
+  const back = params.get("navrat");
+  return back?.startsWith("/spojeni?") ? back : null;
+}
+
 export function TripPage({ id }) {
-  const { data: trip, now, status } = useSchedule("trips/" + id);
+  const { data: trip, now, status, error } = useSchedule("trips/" + id);
+  if (error) {
+    const params = new URLSearchParams(window.location.search);
+    const back = searchLink(params);
+    const stop = params.get("zastavka");
+    const fromStop = stop && /^\d+$/.test(stop);
+    return (
+      <ErrorPage
+        error={error}
+        title={error instanceof NotFoundError ? error.message : "Spoj se nepodařilo načíst"}
+        href={back || (fromStop ? "/stops/" + stop : "/spojeni")}
+        onReturn={back ? returnToResults : undefined}
+        label={back ? "Zpět na spojení" : fromStop ? "Zpět na zastávku" : "Vyhledat spojení"}
+      />
+    );
+  }
   if (!trip) return <Layout>{status}</Layout>;
   return <TripDetails trip={trip} now={now} search={window.location.search} />;
 }
@@ -17,8 +40,7 @@ export function TripDetails({ trip, now, search }) {
   const { stops, id } = trip;
   const params = new URLSearchParams(search);
   const boarding = boardingIndex(stops, params);
-  const back = params.get("navrat");
-  const fromSearch = back?.startsWith("/spojeni?");
+  const back = searchLink(params);
   const serviceDate = params.get("datum");
   const day = serviceDate ? (Date.parse(pragueNow().date) - Date.parse(serviceDate)) / 86400000 : 0;
   const expectedDay = now < minutes(stops[0].departure_time) ? 1 : 0;
@@ -30,15 +52,16 @@ export function TripDetails({ trip, now, search }) {
     <Layout>
       <a
         className="back-link"
+        onClick={back ? returnToResults : undefined}
         href={
-          fromSearch
+          back
             ? back
             : originStop
               ? `/stops/${originStop.id}`
               : `/linky/${trip.line.id}?smer=${trip.route_id}`
         }
       >
-        ← {fromSearch ? "Zpět na spojení" : originStop ? originStop.name : `Linka ${trip.line.number}`}
+        ← {back ? "Zpět na spojení" : originStop ? originStop.name : `Linka ${trip.line.number}`}
       </a>
       <header className="line-detail__header trip-header" style={{ "--line-color": trip.line.color }}>
         <LineBadge large line={trip.line} />

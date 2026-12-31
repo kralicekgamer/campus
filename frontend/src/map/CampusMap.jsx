@@ -169,7 +169,11 @@ export default function CampusMap({ mapData = defaultMap, stopsOverride }) {
         ))}
       </MapCanvas>
       {stopsMessage && visible.stops && (
-        <Notice className="map-status" error={stops.status === "error"}>
+        <Notice
+          className="map-status"
+          error={stops.status === "error"}
+          retry={stops.status === "error" && (() => window.location.reload())}
+        >
           {stopsMessage}
         </Notice>
       )}

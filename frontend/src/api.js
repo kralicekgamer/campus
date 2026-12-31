@@ -44,13 +44,12 @@ export async function deleteProduct(id) {
 
 export class NotFoundError extends Error {}
 
-async function readNetwork(path, label, { missing, unavailable } = {}) {
+async function readNetwork(path, label, { missing } = {}) {
   let response;
   try {
     response = await fetch(`${API_URL}/v1/${path}`);
   } catch (error) {
-    if (unavailable) throw new Error(unavailable, { cause: error });
-    throw error;
+    throw new Error("Server není dostupný, zkuste to prosím později.", { cause: error });
   }
   if (response.status === 404 && missing) throw missing();
   if (!response.ok) throw new Error(`Nepodařilo se načíst ${label} (HTTP ${response.status}).`);
@@ -61,27 +60,31 @@ export const getNetwork = () => readNetwork("network", "síť");
 export const getStops = () => readNetwork("stops", "zastávky");
 export const getStop = (id) =>
   readNetwork(`stops/${id}`, "zastávku", {
-    missing: () => new Error("Tahle zastávka neexistuje."),
+    missing: () => new NotFoundError("Tahle zastávka neexistuje."),
   });
 export const getLines = () => readNetwork("lines", "linky");
 export const getLine = (id) =>
   readNetwork(`lines/${id}`, "linku", {
     missing: () => new NotFoundError("Tahle linka neexistuje."),
-    unavailable: "Server není dostupný, zkuste to prosím později.",
   });
 export const getStopLines = (id) => readNetwork(`stops/${id}/lines`, "linky zastávky");
 
 export async function timetable(path) {
   const response = await fetch(`${API_URL}/v1/${path}`);
-  if (!response.ok)
-    throw new Error(response.status === 404 ? "Záznam nenalezen." : "Jízdní řád se nepodařilo načíst.");
+  if (response.status === 404 && path.startsWith("trips/"))
+    throw new NotFoundError("Tento spoj se nepodařilo najít.");
+  if (!response.ok) throw new Error("Jízdní řád se nepodařilo načíst.");
   return response.json();
 }
 
-export async function getConnections(params) {
-  const res = await fetch(`${API_URL}/v1/connections?${new URLSearchParams(params)}`);
+export class InvalidConnectionError extends Error {}
+
+export async function getConnections(params, signal) {
+  const res = await fetch(`${API_URL}/v1/connections?${new URLSearchParams(params)}`, { signal });
   if (!res.ok) {
     const data = await res.json().catch(() => ({}));
+    if (res.status === 400 || res.status === 404)
+      throw new InvalidConnectionError(data.error || "Zkontrolujte zastávky, datum a čas odjezdu.");
     throw new Error(data.error || "Spojení se nepodařilo načíst.");
   }
   return res.json();

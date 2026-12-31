@@ -103,7 +103,7 @@
   stroke: #ffffff;
   stroke-width: 0.16px;
   stroke-linejoin: round;
-  pointer-events: none;
+  pointer-events: all;
 }
 
 .map-stop:focus-visible .map-stop__dot {

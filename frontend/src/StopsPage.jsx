@@ -62,7 +62,9 @@ export default function StopsPage() {
       </header>
 
       {error ? (
-        <Notice error>{error.message}</Notice>
+        <Notice error retry={() => window.location.reload()}>
+          {error.message}
+        </Notice>
       ) : stops === null ? (
         <Notice>Načítám zastávky…</Notice>
       ) : stops.length === 0 ? (

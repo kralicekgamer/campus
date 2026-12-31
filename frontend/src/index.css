@@ -156,6 +156,37 @@ button:disabled {
   border-left-color: var(--warning-red);
   background: #fff5f4;
 }
+.error-page {
+  max-width: 36rem;
+  margin: 5vh auto;
+  padding: clamp(20px, 5vw, 40px);
+}
+.error-page .page-title {
+  font-size: 2rem;
+  margin-bottom: var(--space-3);
+}
+.error-page__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+.error-page__actions > * {
+  padding: 12px 18px;
+  border: none;
+  border-radius: var(--control-radius);
+  background: var(--tint);
+  color: var(--tda-blue-dark);
+  text-decoration: none;
+  font-weight: 700;
+}
+.error-page__actions > :first-child {
+  background: var(--tda-blue);
+  color: white;
+}
+.error-page__actions > :hover {
+  text-decoration: underline;
+}
 .notice .notice-retry {
   color: inherit;
   font-weight: 700;

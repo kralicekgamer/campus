@@ -24,7 +24,16 @@ export default function useSchedule(path) {
   }, []);
   return {
     data,
+    error,
     now,
-    status: !data && <Notice error={!!error}>{error?.message || "Načítám jízdní řád…"}</Notice>,
+    status:
+      !data &&
+      (error ? (
+        <Notice error retry={() => window.location.reload()}>
+          Jízdní řád se nepodařilo načíst.
+        </Notice>
+      ) : (
+        <Notice>Načítám jízdní řád…</Notice>
+      )),
   };
 }

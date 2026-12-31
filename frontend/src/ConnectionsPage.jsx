@@ -23,7 +23,7 @@ export default function ConnectionsPage() {
         ) : (
           <Notice>Načítám zastávky…</Notice>
         )}
-        {query.from && query.to && <Results query={query} />}
+        {query.from && query.to && <Results query={query} formReady={!!(stops || error)} />}
       </div>
     </Layout>
   );

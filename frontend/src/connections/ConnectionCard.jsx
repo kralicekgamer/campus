@@ -1,16 +1,11 @@
-import { useEffect, useState } from "react";
 import { dateLabel } from "../connectionTime";
 import LineBadge from "../LineBadge";
 
-export function ConnectionCard({ result, query, index, expanded }) {
+export function ConnectionCard({ result, query, index, expanded: open, onToggle }) {
   const { legs, duration, departure_day_offset: day } = result;
-  const [open, setOpen] = useState(expanded);
   const canExpand = legs.some((leg) => leg.stops.length > 2);
   const id = "cesta-" + index;
-  const back = "/spojeni?" + new URLSearchParams(query) + "#" + id;
-  useEffect(() => {
-    if (expanded) document.getElementById(id)?.scrollIntoView({ block: "start" });
-  }, [expanded, id]);
+  const back = "/spojeni?" + new URLSearchParams(query) + "#" + id + (open ? "" : "-sbaleno");
 
   const heading = (
     <>
@@ -21,7 +16,6 @@ export function ConnectionCard({ result, query, index, expanded }) {
       </span>
     </>
   );
-  const toggle = () => setOpen((value) => !value);
 
   return (
     <article className="connection-card surface" id={id}>
@@ -31,7 +25,7 @@ export function ConnectionCard({ result, query, index, expanded }) {
           className="connection-times"
           aria-expanded={open}
           aria-controls={id + "-legs"}
-          onClick={toggle}
+          onClick={onToggle}
         >
           {heading}
         </button>
@@ -81,9 +75,9 @@ export function ConnectionCard({ result, query, index, expanded }) {
           className="connection-expand"
           aria-expanded={open}
           aria-controls={id + "-legs"}
-          onClick={toggle}
+          onClick={onToggle}
         >
-          {open ? "Skrýt mezizastávky" : "Detaily spojení"}
+          {open ? "Skrýt mezizastávky" : "Zobrazit mezizastávky"}
         </button>
       )}
     </article>
