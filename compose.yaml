@@ -3,6 +3,19 @@
 name: tda-app
 
 services:
+  git-status:
+    image: node:22
+    network_mode: none
+    read_only: true
+    command: node /repo/frontend/dev/reportGit.js
+    environment:
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: core.autocrlf
+      GIT_CONFIG_VALUE_0: input
+    volumes:
+      - .:/repo:ro
+      - git-version:/version
+
   web:
     image: node:22
     working_dir: /app
@@ -11,9 +24,11 @@ services:
       - ./frontend:/app
       - ./backend/products/data:/backend/products/data:ro
       - web-node-modules:/app/node_modules
+      - git-version:/version:ro
     environment:
       CHOKIDAR_USEPOLLING: "true"
       VITE_API_URL: /api
+      CAMPUS_GIT_FILE: /version/status.json
       API_PROXY_TARGET: http://server:3001
     env_file: ./frontend/.env
     ports:
@@ -35,6 +50,8 @@ services:
       retries: 12
       start_period: 90s
     depends_on:
+      git-status:
+        condition: service_started
       server:
         condition: service_healthy
 
@@ -74,5 +91,6 @@ services:
       retries: 10
 
 volumes:
+  git-version:
   web-node-modules:
   server-pip-cache:

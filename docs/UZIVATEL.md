@@ -2,7 +2,8 @@
 
 | Stránka | Co na ní najdeš |
 | --- | --- |
-| `/` | Úvod, stav spojení se serverem a členy týmu Kernel Panic. |
+| `/` | Úvod, členové týmu Kernel Panic a odkaz na Status. |
+| `/status` | Dostupnost webu, backendu a MySQL, čas poslední kontroly, prostředí a krátký hash commitu. |
 | `/spojeni` | Vyhledání přímé cesty nebo cesty s přestupy podle data a času odjezdu. |
 | `/spoje/{id}` | Detail spoje, příjezdy a odjezdy na celé trase. Symbol ⁺¹ označuje následující den. |
 | `/stops` | Seznam zastávek a vyhledávání podle názvu. |
@@ -27,6 +28,8 @@ Na schématu sítě v **Linkách** označuje prázdné kolečko v barvě linky z
 
 V okně zastávky na mapě vede název na detail zastávky a barevná kolečka na detaily linek. Modrá ikona značí dostupné vybavení, šedá přeškrtnutá jeho absenci. Červená ikona za názvem označuje zastávku na znamení a zobrazí se jen při tomto režimu.
 
-Úvod průběžně kontroluje, zda se backend dokáže spojit s databází. Pokud se stav po spuštění nezmění nebo se nenačte mapa či seznam, zkontroluj běh služeb. Při vlastním spuštění najdeš postup pro kontrolu služeb v [příručce k vývoji a provozu](VYVOJ.md).
+Pod týmem na úvodu otevři **Status**. Každých 10 sekund se ověří dostupnost webu a spojení backendu s databází. Když backend neodpovídá, u MySQL uvidíš **Nelze ověřit**. Postup pro kontrolu kontejnerů najdeš v [příručce k vývoji a provozu](VYVOJ.md).
+
+V režimu **Lokální vývoj · DEV mód** vidíš také větev a údaj **Necommitované změny**. Započítávají se úpravy připravené i nepřipravené ke commitu a nové soubory, které Git neignoruje. Pokud Git není dostupný, zobrazí se **Nelze ověřit**. V režimu **Produkce** jsou větev a stav pracovní kopie skryté.
 
 Na detailu zastávky najdeš odjezdy všech linek. Kliknutím na odjezd otevřeš průběh spoje se zvýrazněnou zastávkou. Odkaz vlevo nahoře tě vrátí na její detail. Před příjezdem uvidíš odhad polohy po kliknutí na **Zobrazit předchozí zastávky**. Od příjezdu na vybranou zastávku je značka viditelná i se sbalenou trasou. Tlačítka **Předchozí odjezdy** a **Další odjezdy** přidávají po šesti spojích. Označení **V zastávce** vychází z jízdního řádu a zahrnuje i čekání na opačný směr. Jízdní řád se opakuje denně.

@@ -24,6 +24,10 @@ docker compose ps
 docker compose logs -f web server mysql
 ```
 
+Ve vývoji čte stránka `/status` větev, krátký hash commitu a příznak změn z vývojové cesty Vite `/__git-status`. Mimo Docker spouští Vite přímo `git status`. V Compose čte repozitář každých 10 sekund pomocný kontejner `git-status` bez sítě s přístupem pouze pro čtení. Přes svazek `git-version` předává webu souhrn bez názvů souborů. Po 25 sekundách bez aktualizace se údaje považují za nedostupné. Propojené pracovní kopie s adresářem Gitu mimo připojený repozitář nemusí být v Dockeru dostupné.
+
+Produkční sestavení zobrazuje jen krátký hash. GitHub Actions ho předává jako `VITE_GIT_COMMIT` v souboru `frontend/.env.production`. Při místním sestavení bez této proměnné se použije aktuální commit, pokud je dostupný.
+
 | Služba | Lokální přístup |
 | --- | --- |
 | `web` | `http://localhost:3000`. Vite načítá změny z připojeného adresáře. |
@@ -56,7 +60,7 @@ npm ci
 npm run dev -- --port 3000 --strictPort
 ```
 
-Stejný origin s proxy je potřeba i pro kontrolu stavu na úvodu, která volá relativní `/api/v1/health`.
+Stránka `/status` kontroluje web požadavkem `HEAD /` a backend s databází přes `/v1/health` pod nastavenou adresou API. Jde o dostupnost služeb z prohlížeče. Přesný stav kontejnerů ukáže `docker compose ps`.
 
 | Nastavení | K čemu slouží |
 | --- | --- |

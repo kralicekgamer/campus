@@ -6,60 +6,24 @@ import "./home.css";
 export default function App() {
   const [team, setTeam] = useState(null);
   const [teamError, setTeamError] = useState("");
-  const [status, setStatus] = useState("Čekám na spuštění serveru a databáze…");
-
   useEffect(() => {
     let disposed = false;
-    let checking = false;
-    let teamLoaded = false;
-
-    async function checkStatus() {
-      if (checking) {
-        return;
-      }
-
-      checking = true;
+    let retry;
+    async function loadTeam() {
       try {
-        const response = await fetch("/api/v1/health");
-        const data = await response.json();
-        if (disposed) {
-          return;
-        }
-
-        if (!response.ok) {
-          setStatus(data.status === "loading" ? "Databáze se načítá…" : "Server není dostupný");
-          return;
-        }
-
-        setStatus("OK");
-        if (!teamLoaded) {
-          try {
-            const loadedTeam = await getTeam();
-            if (!disposed) {
-              setTeam(loadedTeam);
-              setTeamError("");
-              teamLoaded = true;
-            }
-          } catch (error) {
-            if (!disposed) {
-              setTeamError(error.message);
-            }
-          }
-        }
+        const data = await getTeam();
+        if (!disposed) setTeam(data);
       } catch {
         if (!disposed) {
-          setStatus("Čekám na spuštění serveru a databáze…");
+          setTeamError("Tým se nepodařilo načíst. Zkouším to znovu…");
+          retry = window.setTimeout(loadTeam, 3000);
         }
-      } finally {
-        checking = false;
       }
     }
-
-    checkStatus();
-    const intervalId = window.setInterval(checkStatus, 3000);
+    loadTeam();
     return () => {
       disposed = true;
-      window.clearInterval(intervalId);
+      window.clearTimeout(retry);
     };
   }, []);
 
@@ -68,7 +32,6 @@ export default function App() {
       <Layout>
         <div className="landing-page">
           <h1>Think different Academy</h1>
-          <p>Status: {status}</p>
           <footer className="team-signature">
             {team ? (
               <>
@@ -80,6 +43,9 @@ export default function App() {
             ) : (
               <span>Načítání týmu…</span>
             )}
+            <a className="status-link" href="/status">
+              Status
+            </a>
           </footer>
         </div>
       </Layout>

@@ -15,6 +15,10 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v7
 
+      - name: Uložit verzi pro stránku Status
+        run: |
+          printf 'VITE_GIT_COMMIT=%.7s\n' "$GITHUB_SHA" > frontend/.env.production
+
       - name: Upload to Tour de Cloud
         uses: studentscangrow/upload-app@v27
         with:

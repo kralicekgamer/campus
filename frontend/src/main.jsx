@@ -4,6 +4,7 @@ import { TripPage } from "./Timetable";
 import React, { Suspense, lazy } from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
+import StatusPage from "./StatusPage";
 import StopsPage from "./StopsPage";
 import StopDetailPage from "./StopDetailPage";
 import MapPage from "./MapPage";
@@ -18,6 +19,7 @@ const MapPreviewPage = import.meta.env.DEV ? lazy(() => import("./map/MapPreview
 function Page() {
   const path = window.location.pathname.replace(/\/+$/, "") || "/";
   if (path === "/") return <App />;
+  if (path === "/status") return <StatusPage />;
   if (path === "/spojeni") return <ConnectionsPage />;
   if (path === "/stops") return <StopsPage />;
   if (path === "/linky") return <LinesPage />;

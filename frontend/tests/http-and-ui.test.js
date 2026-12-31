@@ -20,6 +20,7 @@ const { default: ErrorPage } = await server.ssrLoadModule("/src/shared/ErrorPage
 const api = await server.ssrLoadModule("/src/api.js");
 const { SiteHeader } = await server.ssrLoadModule("/src/Layout.jsx");
 const { default: App } = await server.ssrLoadModule("/src/App.jsx");
+const { checkServices, StatusPanel } = await server.ssrLoadModule("/src/StatusPage.jsx");
 const { default: NetworkMap } = await server.ssrLoadModule("/src/NetworkMap.jsx");
 const { default: RouteDiagram } = await server.ssrLoadModule("/src/RouteDiagram.jsx");
 const { default: StopImage } = await server.ssrLoadModule("/src/StopImage.jsx");
@@ -29,11 +30,60 @@ const { default: StopsLayer } = await server.ssrLoadModule("/src/map/StopsLayer.
 const { TripDetails } = await server.ssrLoadModule("/src/Timetable.jsx");
 const { default: LayerControl } = await server.ssrLoadModule("/src/map/LayerControl.jsx");
 
-test("úvodní stránka zobrazuje název akademie, stav serveru a tým", () => {
+test("úvodní stránka zobrazuje název akademie, tým a odkaz na Status", () => {
   const html = renderToStaticMarkup(createElement(App));
   assert.match(html, /<h1>Think different Academy<\/h1>/);
-  assert.match(html, /<p>Status: Čekám na spuštění serveru a databáze…<\/p>/);
+  assert.match(html, /<a [^>]*href="\/status"[^>]*>.*Status<\/a>/);
+  assert.doesNotMatch(html, /Status:/);
   assert.match(html, /<footer class="team-signature">.*Načítání týmu…/);
+});
+
+test("Status rozlišuje výpadek webu, databáze a nedostupný backend", async (t) => {
+  for (const [web, status, body, backend, database] of [
+    [true, 200, "ok", true, true],
+    [false, 200, "ok", true, true],
+    [true, 503, "loading", true, false],
+    [true, 502, null, false, null],
+  ]) {
+    const mock = t.mock.method(globalThis, "fetch", async (url, options) => {
+      if (url === "/" && options.method === "HEAD") return { ok: web };
+      if (url !== "/api/v1/health") throw new Error("Neznámá cesta");
+      return body ? Response.json({ status: body }, { status }) : new Response("Chyba", { status });
+    });
+    const result = await checkServices();
+    mock.mock.restore();
+    assert.deepEqual([result.web, result.backend, result.database], [web, backend, database]);
+    const html = renderToStaticMarkup(createElement(StatusPanel, { result }));
+    assert.match(html, /DEV mód/);
+    const mysql = html.match(/<dt>MySQL<\/dt><dd>(.*?)<\/dd>/)[1];
+    assert.equal(mysql.includes("Nelze ověřit"), database === null);
+    assert.equal(html.includes("Výpadek"), !(web && backend && database));
+  }
+});
+
+test("Status v produkci skrývá větev i stav pracovní kopie", () => {
+  const git = { branch: "soukroma-vetev", dirty: true };
+  const html = renderToStaticMarkup(createElement(StatusPanel, { dev: false, git }));
+  assert.match(html, /Kontroluji/);
+  assert.match(html, /Produkce/);
+  assert.match(html, /Commit/);
+  assert.doesNotMatch(html, /DEV mód|Výpadek|Větev|soukroma-vetev|Necommitované změny/);
+});
+
+test("Status při vývoji rozlišuje čistou, změněnou a nedostupnou pracovní kopii", () => {
+  for (const [dirty, label] of [
+    [true, "Ano"],
+    [false, "Ne"],
+    [null, "Nelze ověřit"],
+  ]) {
+    const git = { branch: "vyvoj", commit: "abcdef0", dirty };
+    const html = renderToStaticMarkup(createElement(StatusPanel, { dev: true, git }));
+    assert.match(html, /Lokální vývoj/);
+    assert.match(html, />vyvoj</);
+    assert.match(html, />abcdef0</);
+    assert.match(html, /Necommitované změny/);
+    assert.ok(html.includes(">" + label + "<"));
+  }
 });
 
 test("tlačítko menu odkazuje na sbalenou navigaci se všemi hlavními odkazy", () => {
